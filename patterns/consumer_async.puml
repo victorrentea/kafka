@@ -1,6 +1,12 @@
 @startuml
 title Consumer ACKs
 hide footbox
+participant B
+participant Consumer
+box "Thread Pool"
+participant Thread1
+participant Thread2
+end box
 
 B->Consumer++: M1
 Consumer->Thread1++: process(M1)
