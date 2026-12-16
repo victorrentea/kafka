@@ -35,11 +35,6 @@ mvn test -pl kafka-intro -Dtest=TestedSenderTest
 mvn test -pl kafka-intro -Dtest=TestedSenderTest#sends
 ```
 
-```bash
-# library e2e: builds member/teleport/checkout, starts their jars (:8082/:8083/:8085), runs library/e2e
-library/run-e2e.sh
-```
-
 Tests use JUnit 5 + Spring Boot Test + Mockito. The base class `IntegrationTest` (kafka-intro) spins up a real embedded Kafka context via `@SpringBootTest` and provides helpers for consumer lag assertions and partition assignment waiting.
 
 ## Project Structure
@@ -52,7 +47,6 @@ Multi-module Maven project (Java 21, Spring Boot 3.5.6, Spring Kafka):
 | `kafka-streams` | Kafka Streams topologies (game, words, metrics, notifications, time) |
 | `avro` | Avro schema registration and serialization with Schema Registry |
 | `kafka-transactions` | Transactional message processing patterns |
-| `library` | Exercise: library apps (`checkout`, `member`, `teleport`, `reminder`, `e2e`) calling each other over HTTP, to be converted to Kafka events (TODOs in each `Events.java`) |
 | `debezium` | Change-data-capture: Debezium Connect streams Postgres tables to Kafka topics (Postgres + Connect in `debezium/docker-compose.yml`) |
 | `patterns/` | 50+ PlantUML diagrams illustrating each pattern |
 

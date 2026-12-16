@@ -19,7 +19,6 @@
         <module>kafka-intro</module>
         <module>kafka-transactions</module>
         <module>kafka-streams</module>
-        <module>library</module>
         <module>debezium</module>
     </modules>
 
