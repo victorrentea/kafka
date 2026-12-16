@@ -9,12 +9,13 @@ participant Consumer
 hnote over DB: credit:0€
 -> Producer++: <font color=green>add(5€)
 
+'@tx
 Producer->DB++ #lightgreen: <font color=green>UPDATE credit=5€ (conn #1)
 
 '0
 Producer->Broker: <font color=green>CreditAdded {id} ✉️
 
-hnote over Producer: ⏱️ slow work\nbefore COMMIT
+hnote over Producer: ⏱️ slow work
 
 '0
 Broker->Consumer++: <font color=green>✉️
@@ -27,9 +28,11 @@ DB-->Producer--: <font color=red>0€
 Consumer<--Producer--: <font color=red>0€ (old data)
 Consumer--
 
+'@tx
 DB<-Producer: <font color=green>COMMIT
 DB--
 Producer--
+
 hnote over DB: credit:5€
 
 'last
