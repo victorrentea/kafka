@@ -1,19 +1,18 @@
 @startuml
-title Consumer ACKs
 hide footbox
-participant B
+participant Broker
 participant Consumer
 box "Thread Pool"
 participant Thread1
 participant Thread2
 end box
 
-B->Consumer++: M1
+Broker->Consumer++: M1
 Consumer->Thread1++: process(M1)
-B<-Consumer--:Ack M1
+Broker<-Consumer--:Ack M1
 
-B->Consumer++: M2
+Broker->Consumer++: M2
 Consumer->Thread2++: process(M2)
-B<-Consumer--:Ack M2
-hnote over Thread1,Thread2 #FFAAAA: - race\n- overload\n- transient
+Broker<-Consumer--:Ack M2
+hnote over Thread1,Thread2 #FFAAAA: thoughts?
 @enduml

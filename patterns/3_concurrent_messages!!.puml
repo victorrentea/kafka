@@ -1,5 +1,4 @@
 @startuml
-title Consumer Race
 hide footbox
 skinparam sequenceMessageAlign direction
 entity CreditAdded as Broker
