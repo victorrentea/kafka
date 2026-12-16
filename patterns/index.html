@@ -11,7 +11,7 @@
   In a .puml: every arrow and every note/divider is one click, top to bottom; a comment line '& right
   above an arrow shows it in the same click as the one before. With a 'later, 'last or 'N line in the file,
   blank lines split it into blocks, one click each: unmarked blocks first, then 'N blocks by N ('later = '2),
-  then 'last ones.
+  then 'last ones; '0 blocks are shown from the start.
 -->
 <script>
   // theme: 'auto' (follow the OS, default) | 'light' | 'dark'
@@ -196,7 +196,8 @@ async function show(name) {
     $('msg').insertAdjacentHTML('beforebegin', svgText.replace(/^<\?xml[^>]*>/, ''));
     fixEmojis($('stage').querySelector('svg'));
     diagram = new Diagram($('stage').querySelector('svg'), puml);
-    diagram.go(0, false);
+    const pos = JSON.parse(sessionStorage.getItem('pos') || 'null');   // a refresh resumes at the same step
+    diagram.go(pos?.name === name ? pos.step : 0, false);
   } catch (e) {
     $('msg').textContent = `Could not load ${name}: ${e.message}`;
   }
@@ -207,6 +208,7 @@ async function show(name) {
 // previous one). If the file has a 'later, 'last or 'N line (N = 1, 2, 3...), it is animated by blocks
 // instead: blank lines separate blocks, each block is one click. Pass 1 = unmarked blocks, then the 'N
 // blocks in order of N ('later = '2), 'last ones at the very end; within a pass, in file order.
+// '0 blocks are already on screen at step 0.
 const ITEM_RE = /^(?:[&/]\s*)?(?:[hr]?note\b|==|\.\.\.|ref\b|group\b|loop\b|alt\b|opt\b|par\b|critical\b|break\b|else\b)/i;
 const FRAME_RE = /^(?:group|loop|alt|opt|par|critical|break|else)\b/i;
 
@@ -330,7 +332,10 @@ class Diagram {
       }
       const order = [...byBlock.keys()].sort((a, b) =>
         ((src.blocks[a]?.pass ?? 1) - (src.blocks[b]?.pass ?? 1)) || a - b);
-      this.steps = order.map(b => byBlock.get(b));
+      for (const b of order) {   // '0 blocks are on screen from the start
+        if ((src.blocks[b]?.pass ?? 1) === 0) this.initial.push(...byBlock.get(b));
+        else this.steps.push(byBlock.get(b));
+      }
     } else {
       const firstMsg = drawn.findIndex(u => u.message);
       let joinNext = false;
@@ -349,10 +354,25 @@ class Diagram {
     sorted.forEach((u, i) => { u.slot = [u.top - 2, i + 1 < sorted.length ? sorted[i + 1].top - 2 : this.H]; });
     this.firstTop = sorted.length ? sorted[0].top - 2 : this.H;
     this.slotClip = this.clipPathEl();
-    kids.slice(0, lastParticipant + 1)
+    const behind = kids.slice(0, lastParticipant + 1)
       .filter(k => !k.classList.contains('participant-lifeline') && !k.classList.contains('participant')
-                && !k.classList.contains('title'))
-      .forEach(k => k.setAttribute('clip-path', `url(#${this.slotClip.id})`));
+                && !k.classList.contains('title'));
+    behind.forEach(k => k.setAttribute('clip-path', `url(#${this.slotClip.id})`));
+    // an activation bar shows only once the arrow that starts it is shown (the arrow ends at the bar's top)
+    const arrowY = u => { const l = u.els[0].querySelector('line'); return l ? +l.getAttribute('y1') : NaN; };
+    this.activations = [];
+    for (const k of behind) {
+      const r = k.tagName === 'g' && !k.classList.length && k.querySelector('rect');
+      if (!r) continue;
+      const y = +r.getAttribute('y');
+      const starter = drawn.filter(u => u.message && Math.abs(arrowY(u) - y) < 3)
+        .sort((a, b) => Math.abs(arrowY(a) - y) - Math.abs(arrowY(b) - y))[0];
+      if (starter) this.activations.push({ el: k, starter });
+    }
+    // a started bar is drawn in one piece, down to the lowest revealed row (no gaps for rows still hidden)
+    this.upToClip = this.clipPathEl();
+    this.upToRect = this.addRect(this.upToClip, -10, -10, this.W + 20, 0);
+    for (const a of this.activations) a.el.setAttribute('clip-path', `url(#${this.upToClip.id})`);
     this.units = drawn;
   }
 
@@ -413,6 +433,7 @@ class Diagram {
       t += u.message ? 520 : 320;
     }
     this.step = k;
+    sessionStorage.setItem('pos', JSON.stringify({ name: current, step: k }));
     const n = this.steps.length, done = k === n;
     $('counter').textContent = done ? `🏁 Step ${k} / ${n}` : `Step ${k} / ${n}`;
     $('stage').classList.remove('done');
@@ -424,6 +445,9 @@ class Diagram {
   }
 
   updateSlots(shown) {   // activation bars and frame borders follow the revealed rows
+    for (const a of this.activations) a.el.style.opacity = shown.has(a.starter) ? 1 : 0;
+    const lowest = Math.max(this.firstTop, ...[...shown].map(u => u.slot[1]));
+    this.upToRect.setAttribute('height', lowest + 10);
     this.slotClip.replaceChildren();
     this.addRect(this.slotClip, -10, -10, this.W + 20, this.firstTop + 10);
     for (const u of shown) this.addRect(this.slotClip, -10, u.slot[0], this.W + 20, u.slot[1] - u.slot[0]);

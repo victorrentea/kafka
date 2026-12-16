@@ -11,11 +11,15 @@ hnote over DB: credit:0€
 
 Producer->DB++ #lightgreen: <font color=green>UPDATE credit=5€ (conn #1)
 
+'0
 Producer->Broker: <font color=green>CreditAdded {id} ✉️
+
 hnote over Producer: ⏱️ slow work\nbefore COMMIT
 
+'0
 Broker->Consumer++: <font color=green>✉️
 
+'0
 Consumer->Producer++: GET credit/{id}
 
 Producer->DB++ #lightblue: <font color=blue>SELECT (conn #2)
