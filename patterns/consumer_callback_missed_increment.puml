@@ -29,9 +29,7 @@ hnote over DB: credit:13€
 Broker->Consumer++: <font color=blue>#2
 Consumer->Producer++: <font color=blue>GET credit/{id}
 Consumer<--Producer--: <font color=blue>12€
-Consumer->DB: <font color=blue>13€
 Consumer--
-hnote over DB: credit: 13€
 
 'later
 hnote over Producer,DB #orange: Lost Update => Rule#42: broken
