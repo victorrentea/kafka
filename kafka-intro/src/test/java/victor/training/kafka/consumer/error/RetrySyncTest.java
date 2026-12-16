@@ -1,7 +1,7 @@
 package victor.training.kafka.consumer.error;
 
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang.RandomStringUtils;
+import org.apache.commons.lang3.RandomStringUtils;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -17,8 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Disabled
 @Import(RetrySyncTest.ErrorConsumer.class)
 public class RetrySyncTest extends BaseErrorInConsumerTest {
-  protected String MESSAGE1 = RandomStringUtils.randomAlphanumeric(5);
-  protected String MESSAGE2 = RandomStringUtils.randomAlphanumeric(5);
+  protected String MESSAGE1 = RandomStringUtils.insecure().nextAlphanumeric(5);
+  protected String MESSAGE2 = RandomStringUtils.insecure().nextAlphanumeric(5);
   @Test
   void no_retry() throws InterruptedException {
     kafkaTemplate.send("errors-play", MESSAGE1);

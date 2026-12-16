@@ -1,7 +1,7 @@
 package victor.training.kafka.consumer.error;
 
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang.RandomStringUtils;
+import org.apache.commons.lang3.RandomStringUtils;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.common.TopicPartition;
@@ -34,7 +34,7 @@ import static org.assertj.core.api.Assertions.fail;
 @Disabled
 @Import(RetryOffButDLTTest.ErrorConsumer.class)
 public class RetryOffButDLTTest extends BaseErrorInConsumerTest {
-  protected String M1 = RandomStringUtils.randomAlphanumeric(5);
+  protected String M1 = RandomStringUtils.insecure().nextAlphanumeric(5);
   @Autowired
   private ConsumerFactory<String, String> consumerFactory;
 

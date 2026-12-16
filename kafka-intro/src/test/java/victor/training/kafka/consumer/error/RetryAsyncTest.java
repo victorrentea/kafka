@@ -2,7 +2,7 @@ package victor.training.kafka.consumer.error;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang.RandomStringUtils;
+import org.apache.commons.lang3.RandomStringUtils;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
@@ -21,8 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Disabled
 @Import(RetryAsyncTest.ErrorConsumer.class)
 public class RetryAsyncTest extends BaseErrorInConsumerTest {
-  protected String M1 = RandomStringUtils.randomAlphanumeric(5);
-  protected String M2 = RandomStringUtils.randomAlphanumeric(5);
+  protected String M1 = RandomStringUtils.insecure().nextAlphanumeric(5);
+  protected String M2 = RandomStringUtils.insecure().nextAlphanumeric(5);
 
   @Test
   void test() throws InterruptedException {
