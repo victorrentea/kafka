@@ -1,0 +1,34 @@
+@startuml
+hide footbox
+skinparam sequenceMessageAlign direction
+database DB
+participant Producer
+participant Broker
+participant Consumer
+
+hnote over DB: credit:0€
+-> Producer++: <font color=green>add(5€)
+
+Producer->DB++ #lightgreen: <font color=green>UPDATE credit=5€
+hnote over DB: <font color=green>5€</font>\n(not committed)
+
+Producer->Broker: <font color=green>CreditAdded {id} ✉️
+hnote over Producer: ⏱️ slow work\nbefore COMMIT
+
+Broker->Consumer++: <font color=green>✉️
+
+Consumer->Producer++: GET credit/{id}
+
+DB<-Producer: <font color=red>SELECT
+DB-->Producer: <font color=red>0€
+Consumer<--Producer--: <font color=red>0€ (old data)
+Consumer--
+
+DB<-Producer: <font color=green>COMMIT
+DB--
+Producer--
+hnote over DB: credit:5€
+
+'last
+hnote over DB,Consumer #orange: Message sent before DB COMMIT ⇒ callback read old data
+@enduml
