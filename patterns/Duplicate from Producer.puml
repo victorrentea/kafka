@@ -7,7 +7,7 @@ P->B: M
 B->
 hnote over P: timeout
 P->B: M
-hnote over B: must\ndedup
+hnote over B: dup discarded
 @enduml
 Ideas:
 ? ts
