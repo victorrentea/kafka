@@ -7,8 +7,8 @@ participant "Consumer\nThread 2" as Consumer2
 database DB order 9
 
 hnote over DB: credit:0€
-Broker->Consumer1++: CreditAdded {simId:7,+5€}
-Broker->Consumer2++: CreditAdded {simId:7,+3€}
+Broker->Consumer1++: CreditAdded {simId:7, amount:+5€}
+Broker->Consumer2++: CreditAdded {simId:7, amount:+3€}
 Consumer1<[#blue]-DB:   <font color:black>                                                0€
 Consumer2<-DB:  <font color:black>                       0€
 Consumer1-[#blue]>DB: <font color=black>                                               0+5€
