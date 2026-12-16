@@ -1,0 +1,38 @@
+@startuml
+hide footbox
+skinparam sequenceMessageAlign direction
+participant Producer
+database DB
+database "Read\nReplica" as ReadDB
+participant Broker
+participant Consumer
+
+hnote over DB: credit:0€
+& hnote over ReadDB: credit:0€
+-> Producer++: <font color=green>add(5€)
+
+Producer->DB: <font color=green>UPDATE credit=5€ + COMMIT
+hnote over DB: credit:5€
+
+'0
+Producer->Broker: <font color=green>CreditAdded {id} ✉️
+Producer--
+
+'0
+Broker->Consumer++: <font color=green>✉️
+
+'0
+Consumer->Producer++: GET credit/{id}
+
+Producer->ReadDB++ #lightblue: <font color=blue>SELECT
+
+ReadDB-->Producer--: <font color=red>0€
+Consumer<--Producer--: <font color=red>0€ (stale data)
+Consumer--
+
+DB->ReadDB: <font color=red>replication
+hnote over ReadDB: credit:5€
+
+'last
+hnote over Producer,Consumer #orange: GET reads from a lagging replica ⇒ callback read stale data
+@enduml
