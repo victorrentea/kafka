@@ -85,7 +85,7 @@
   <a id="nextDiagram" title="Next diagram">⟩</a>
 </header>
 <main id="stage"><div id="msg">Loading…</div><div id="finish" title="The end">🏁</div></main>
-<footer>click · → · space · page-down: next step &nbsp;|&nbsp; ← · page-up: back &nbsp;|&nbsp; R / Home: restart &nbsp;|&nbsp; End: show all</footer>
+<footer>click · wheel ↓ · → · space · page-down: next step &nbsp;|&nbsp; wheel ↑ · ← · page-up: back &nbsp;|&nbsp; R / Home: restart &nbsp;|&nbsp; End: show all</footer>
 </div>
 <script>
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -489,6 +489,19 @@ function tween(ms, fn, done) {
 
 // ---- input -----------------------------------------------------------------------------------
 $('stage').addEventListener('click', () => diagram?.go(diagram.step + 1, true));
+// mouse wheel / trackpad over the diagram: down = next step, up = back (one step per gesture)
+let wheelSum = 0, wheelAt = 0;
+$('stage').addEventListener('wheel', e => {
+  if (!diagram || e.ctrlKey) return;   // ctrl+wheel = browser zoom
+  e.preventDefault();
+  const now = performance.now();
+  if (now - wheelAt < 400) return;   // a trackpad flick fires dozens of events: take one step, then pause
+  wheelSum += e.deltaY;
+  if (Math.abs(wheelSum) < 30) return;
+  diagram.go(diagram.step + (wheelSum > 0 ? 1 : -1), wheelSum > 0);
+  wheelSum = 0;
+  wheelAt = now;
+}, { passive: false });
 document.addEventListener('keydown', e => {
   if (!diagram || e.target.tagName === 'BUTTON' && e.key === 'Enter') return;
   if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); diagram.go(diagram.step + 1, true); }
