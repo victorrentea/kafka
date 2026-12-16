@@ -1,15 +1,65 @@
 @startuml
-title Atomic Consume-Produce
-hide footbox
-participant Topic1
-participant C
+skinparam sequenceMessageAlign direction
+queue "transactional-in" as IN
+participant "Listener\n@KafkaListener\n@Transactional" as L
+participant "Broker:\nTx Coordinator" as TC
+queue "transactional-out-a" as A
+queue "transactional-out-b" as B
+queue "__consumer_offsets" as OFF
+participant "Consumer\nread_committed" as D
 
-Topic1->C: M1
-group transaction
-    C->Topic1: Ack M1
-    C->Topic2: Send M2
-end
+IN->L++: <font color=green>"OK"
+hnote over L: container begins a Kafka tx\n(transactional.id = txn-…)
+
+L->A: <font color=green>A1 (uncommitted)
+
+L->A: <font color=green>A2 (uncommitted)
+
+L->B: <font color=green>B (uncommitted)
+
+L->OFF: sendOffsetsToTransaction\n(transactional-in: next offset)
+
+L->TC: <font color=green>commitTransaction()
+L--
+
+TC->A: <font color=green>COMMIT marker
+'&
+TC->B: <font color=green>COMMIT marker
+'&
+TC->OFF: <font color=green>COMMIT marker
+
+A->D: <font color=green>A1, A2
+'&
+B->D: <font color=green>B
+hnote over D: sees them only after COMMIT
+
+'later
+== fail-at-step-3 ==
+IN->L++: <font color=red>"fail-at-step-3"
+L->A: A1 (uncommitted)
+'&
+L->A: A2 (uncommitted)
+
+'later
+L->L: <font color=red>throw ❌
+hnote over L: @Transactional marks\nthe tx rollback-only
+
+'later
+L->TC: <font color=red>abortTransaction()
+L--
+TC->A: <font color=red>ABORT marker
+hnote over D: never sees A1, A2\n(read_uncommitted would!)
+
+'later
+hnote over IN,L: DefaultErrorHandler: seek back\nFixedBackOff(500ms, 1 retry)
+IN->L++: <font color=red>"fail-at-step-3" (retry)
+L->L: <font color=red>throw ❌
+
+'later
+hnote over L: retries exhausted ⇒ error handler\nlogs, "recovers", commits the offset…
+L->TC: <font color=red>commitTransaction()
+TC-->L--: <font color=red>UnexpectedRollbackException:\nrollback-only ⇒ ABORT, offset not committed
+
+'last
+hnote over IN,D #orange: ♾️ "fail-at-step-3" is redelivered forever: giving up never sticks, the tx is aborted every time
 @enduml
-- +Send M3 to Topic2/T3
-- Receive M1b => stateful
-- Kafka transaction (consume* + produce*)
