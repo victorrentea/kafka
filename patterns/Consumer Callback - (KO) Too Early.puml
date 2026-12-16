@@ -36,5 +36,5 @@ Producer--
 hnote over DB: credit:5€
 
 'last
-hnote over DB,Consumer #orange: Message sent before DB COMMIT ⇒ callback read old data
+hnote over Producer,Consumer #orange: Message sent before DB COMMIT ⇒ callback read old data
 @enduml
