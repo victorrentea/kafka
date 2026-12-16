@@ -121,6 +121,13 @@ async function listDiagrams(fresh) {
   return files;
 }
 
+// 'hide footbox' is implied (unless the file says 'show footbox'); added at the end, so line numbers stay put
+function withDefaults(puml) {
+  if (/^\s*(hide|show)\s+footbox\b/im.test(puml)) return puml;
+  const i = puml.lastIndexOf('@enduml');
+  return i < 0 ? puml + '\nhide footbox\n' : puml.slice(0, i) + 'hide footbox\n' + puml.slice(i);
+}
+
 async function renderSvg(puml) {
   const hex = [...new TextEncoder().encode(puml)].map(b => b.toString(16).padStart(2, '0')).join('');
   try {
@@ -190,7 +197,7 @@ async function show(name) {
       throw new Error(`${name}.puml not found (renamed or deleted?)`);
     }
     const puml = await r.text();
-    const svgText = await renderSvg(puml);
+    const svgText = await renderSvg(withDefaults(puml));
     if (current !== name) return;   // user moved on meanwhile
     $('msg').hidden = true;
     $('msg').insertAdjacentHTML('beforebegin', svgText.replace(/^<\?xml[^>]*>/, ''));
