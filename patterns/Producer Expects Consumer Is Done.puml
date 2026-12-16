@@ -1,8 +1,8 @@
 @startuml
 hide footbox
-participant P
-participant B
-participant C
+participant Producer as P
+participant Broker as B
+participant Consumer as C
 participant "?" as Q
 
 P->B: M ✉️
@@ -14,7 +14,7 @@ Q->C: <font color=red>GET M</font>\nexpecting it's done
 hnote over C #FFAAAA: ❌ M still\nin progress
 
 'later
-== ✅ Fix: chain an event back from C ==
+== ✅ Fix: chain an event back from Consumer ==
 Q<-C--: DoneEvent ✉️
 Q->C: <font color=green>GET M
 @enduml
