@@ -130,6 +130,8 @@ async function renderSvg(puml) {
 
 // ---- navigation ------------------------------------------------------------------------------
 let files = [], current = null, diagram = null;
+// file names say (OK) / (KO); shown as ✅ / ❌
+const display = name => name.slice(name.lastIndexOf('/') + 1).replace(/\(OK\)/g, '✅').replace(/\(KO\)/g, '❌');
 const hashOf = name => '#' + name.split('/').map(encodeURIComponent).join('/');
 const fromHash = () => decodeURIComponent(location.hash.slice(1));
 
@@ -145,7 +147,7 @@ function buildNav() {
     }
     const a = document.createElement('a');
     a.href = hashOf(f);
-    a.textContent = f.slice(f.lastIndexOf('/') + 1);
+    a.textContent = display(f);
     a.dataset.name = f;
     nav.appendChild(a);
   }
@@ -155,7 +157,7 @@ async function show(name) {
   current = name;
   localStorage.setItem('lastDiagram', name);
   const i = files.indexOf(name);
-  document.title = $('title').textContent = name;
+  document.title = $('title').textContent = display(name);
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('cur', a.dataset.name === name));
   document.querySelector('nav a.cur')?.scrollIntoView({ block: 'nearest' });
   for (const [id, j] of [['prevDiagram', i - 1], ['nextDiagram', i + 1]]) {
