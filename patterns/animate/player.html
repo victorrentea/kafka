@@ -5,34 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="darkreader-lock">
 <title>{{TITLE}}</title>
+<script>
+  // theme: 'auto' (follow the OS, default) | 'light' | 'dark'
+  const themeMode = () => localStorage.getItem('theme') || 'auto';
+  const darkOS = matchMedia('(prefers-color-scheme: dark)');
+  function applyTheme() {
+    const m = themeMode();
+    document.documentElement.dataset.theme = m === 'auto' ? (darkOS.matches ? 'dark' : 'light') : m;
+    const btn = document.getElementById('theme');
+    if (btn) {
+      btn.textContent = { auto: '🌓', light: '☀️', dark: '🌙' }[m];
+      btn.title = `Theme: ${m === 'auto' ? 'same as OS' : m} (click to change)`;
+    }
+  }
+  darkOS.addEventListener('change', applyTheme);
+  applyTheme();
+</script>
 <style>
+  :root { --bg: #fff; --fg: #222; --nav-bg: #fafafa; --line: #ddd; --muted: #888; --nav-fg: #333;
+          --hover: #eef3fb; --cur-bg: #dbe7fb; --cur-fg: #124; --link: #36c; --finish: #2a7;
+          --svg-filter: none; color-scheme: light; }
+  :root[data-theme=dark] { --bg: #191919; --fg: #ddd; --nav-bg: #1f1f1f; --line: #333; --muted: #888;
+          --nav-fg: #bbb; --hover: #2a2d33; --cur-bg: #2f3d55; --cur-fg: #fff; --link: #7aa7ff;
+          --finish: #4c9; --svg-filter: invert(.9) hue-rotate(180deg); color-scheme: dark; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, sans-serif; background: #191919; color: #ddd; color-scheme: dark;
+  body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--fg);
          display: flex; height: 100vh; user-select: none; }
-  nav { width: 300px; flex-shrink: 0; overflow-y: auto; border-right: 1px solid #333;
-        background: #1f1f1f; padding: 10px 0; font-size: 13px; }
+  nav { width: 300px; flex-shrink: 0; overflow-y: auto; border-right: 1px solid var(--line);
+        background: var(--nav-bg); padding: 10px 0; font-size: 13px; }
   nav .head { padding: 4px 14px 10px; font-weight: 600; font-size: 14px; }
-  nav h3 { margin: 14px 14px 4px; font-size: 12px; color: #888; font-weight: 600; }
-  nav a { display: block; padding: 4px 14px; color: #bbb; text-decoration: none;
+  nav h3 { margin: 14px 14px 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
+  nav a { display: block; padding: 4px 14px; color: var(--nav-fg); text-decoration: none;
           overflow-wrap: anywhere; }
-  nav a:hover { background: #2a2d33; }
-  nav a.cur { background: #2f3d55; color: #fff; font-weight: 600; }
+  nav a:hover { background: var(--hover); }
+  nav a.cur { background: var(--cur-bg); color: var(--cur-fg); font-weight: 600; }
   .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   @media (max-width: 800px) { nav { display: none; } }
   header { display: flex; align-items: center; gap: 14px; padding: 8px 16px;
-           border-bottom: 1px solid #333; font-size: 15px; }
+           border-bottom: 1px solid var(--line); font-size: 15px; }
   header .title { font-weight: 600; flex: 1; }
-  header a { color: #7aa7ff; text-decoration: none; }
+  header a { color: var(--link); text-decoration: none; }
   header a.off { visibility: hidden; }
-  #counter { font-variant-numeric: tabular-nums; color: #999; }
+  #theme { background: none; border: 0; font-size: 17px; cursor: pointer; padding: 0 2px; }
+  #counter { font-variant-numeric: tabular-nums; color: var(--muted); }
   #stage { flex: 1; overflow: auto; display: flex; flex-direction: column;
            align-items: center; padding: 16px; cursor: pointer; }
   #stage.done { cursor: default; }
-  #finish { margin: 18px 0 8px; font-size: 18px; color: #4c9; font-weight: 600;
+  #finish { margin: 18px 0 8px; font-size: 18px; color: var(--finish); font-weight: 600;
             opacity: 0; transition: opacity .4s; visibility: hidden; }
   #stage.done #finish { opacity: 1; visibility: visible; }
-  #stage svg { height: auto !important; max-width: 100%; filter: invert(.9) hue-rotate(180deg); }
-  footer { padding: 6px 16px; font-size: 12px; color: #777; border-top: 1px solid #333; }
+  #stage svg { height: auto !important; max-width: 100%; filter: var(--svg-filter); }
+  footer { padding: 6px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
 </style>
 </head>
 <body>
@@ -44,6 +67,7 @@
   <a id="prevDiagram" href="{{PREV}}" title="Previous diagram">⟨</a>
   <span class="title">{{TITLE}}</span>
   <span id="counter"></span>
+  <button id="theme"></button>
   <a id="nextDiagram" href="{{NEXT}}" title="Next diagram">⟩</a>
 </header>
 <main id="stage">{{SVG}}<div id="finish">🏁 The end</div></main>
@@ -195,6 +219,12 @@ document.addEventListener('keydown', e => {
   if (!a.getAttribute('href')) a.classList.add('off');
 });
 document.querySelector('nav a.cur')?.scrollIntoView({ block: 'center' });
+document.getElementById('theme').addEventListener('click', () => {
+  const next = { auto: 'light', light: 'dark', dark: 'auto' }[themeMode()];
+  if (next === 'auto') localStorage.removeItem('theme'); else localStorage.setItem('theme', next);
+  applyTheme();
+});
+applyTheme();
 go(+location.hash.slice(1) || 0, false);
 </script>
 </body>
