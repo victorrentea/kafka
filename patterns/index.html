@@ -93,9 +93,9 @@ const REPO = location.hostname.endsWith('.github.io')
 const BRANCH = 'main';
 const DIR = 'patterns/';
 
-async function listDiagrams() {
+async function listDiagrams(fresh) {
   const cached = JSON.parse(sessionStorage.getItem('pumls') || 'null');
-  if (cached && Date.now() - cached.at < 5 * 60e3) return cached.files;
+  if (!fresh && cached && Date.now() - cached.at < 60e3) return cached.files;
   let paths;
   try {   // GitHub API: fresh, but 60 calls/hour per IP
     const r = await fetch(`https://api.github.com/repos/${REPO}/git/trees/${BRANCH}?recursive=1`);
@@ -132,6 +132,7 @@ const fromHash = () => decodeURIComponent(location.hash.slice(1));
 
 function buildNav() {
   const nav = $('nav');
+  nav.querySelectorAll('a, h3').forEach(e => e.remove());
   let folder = null;
   for (const f of files) {
     const dir = f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '';
@@ -166,7 +167,12 @@ async function show(name) {
   $('msg').hidden = false;
   diagram = null;
   try {
-    const puml = await (await fetch(DIR.replace('patterns/', '') + name.split('/').map(encodeURIComponent).join('/') + '.puml')).text();
+    const r = await fetch(name.split('/').map(encodeURIComponent).join('/') + '.puml', { cache: 'no-cache' });
+    if (!r.ok) {   // renamed or deleted since the list was cached: refresh the list
+      listDiagrams(true).then(f => { files = f; buildNav(); }, () => {});
+      throw new Error(`${name}.puml not found (renamed or deleted?)`);
+    }
+    const puml = await r.text();
     const svgText = await renderSvg(puml);
     if (current !== name) return;   // user moved on meanwhile
     $('msg').hidden = true;
