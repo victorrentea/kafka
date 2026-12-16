@@ -43,7 +43,11 @@
          display: flex; height: 100vh; user-select: none; }
   nav { width: 300px; flex-shrink: 0; overflow-y: auto; border-right: 1px solid var(--line);
         background: var(--nav-bg); padding: 10px 0; font-size: 13px; }
-  nav .head { padding: 4px 14px 10px; font-weight: 600; font-size: 14px; }
+  nav .head { padding: 4px 14px 10px; font-weight: 600; font-size: 14px; position: sticky; top: -10px;
+              background: var(--nav-bg); border-bottom: 1px solid var(--line); margin-top: -10px; padding-top: 14px; }
+  nav .opts { display: flex; align-items: center; justify-content: space-between; margin-top: 8px;
+              font-weight: normal; font-size: 13px; color: var(--nav-fg); }
+  nav .opts label { cursor: pointer; display: flex; align-items: center; gap: 6px; }
   nav h3 { margin: 14px 14px 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
   nav a { display: block; padding: 4px 14px; color: var(--nav-fg); text-decoration: none;
           overflow-wrap: anywhere; }
@@ -70,13 +74,14 @@
 </style>
 </head>
 <body>
-<nav id="nav"><div class="head">Messaging patterns</div></nav>
+<nav id="nav"><div class="head">Messaging patterns
+  <div class="opts"><label><input type="checkbox" id="solutions"> Show solutions ✅</label><button id="theme"></button></div>
+</div></nav>
 <div class="col">
 <header>
   <a id="prevDiagram" title="Previous diagram">⟨</a>
   <span class="title" id="title"></span>
   <span id="counter"></span>
-  <button id="theme"></button>
   <a id="nextDiagram" title="Next diagram">⟩</a>
 </header>
 <main id="stage"><div id="msg">Loading…</div><div id="finish" title="The end">🏁</div></main>
@@ -134,11 +139,15 @@ const display = name => name.slice(name.lastIndexOf('/') + 1).replace(/\(OK\)/g,
 const hashOf = name => '#' + name.split('/').map(encodeURIComponent).join('/');
 const fromHash = () => decodeURIComponent(location.hash.slice(1));
 
+// solutions = diagrams named "(OK)"; hidden from the list unless "Show solutions" is ticked
+const isSolution = f => /\(OK\)/.test(f);
+const listed = () => files.filter(f => $('solutions').checked || !isSolution(f) || f === current);
+
 function buildNav() {
   const nav = $('nav');
   nav.querySelectorAll('a, h3').forEach(e => e.remove());
   let folder = null;
-  for (const f of files) {
+  for (const f of listed()) {
     const dir = f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '';
     if (dir !== folder) {
       folder = dir;
@@ -152,18 +161,22 @@ function buildNav() {
   }
 }
 
-async function show(name) {
-  current = name;
-  localStorage.setItem('lastDiagram', name);
-  const i = files.indexOf(name);
-  document.title = $('title').textContent = display(name);
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('cur', a.dataset.name === name));
+function markCurrent() {   // highlight in the sidebar + prev/next among the listed diagrams
+  const list = listed(), i = list.indexOf(current);
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('cur', a.dataset.name === current));
   document.querySelector('nav a.cur')?.scrollIntoView({ block: 'nearest' });
   for (const [id, j] of [['prevDiagram', i - 1], ['nextDiagram', i + 1]]) {
     const a = $(id);
-    a.classList.toggle('off', !files[j]);
-    if (files[j]) a.href = hashOf(files[j]);
+    a.classList.toggle('off', !list[j]);
+    if (list[j]) a.href = hashOf(list[j]);
   }
+}
+
+async function show(name) {
+  current = name;
+  localStorage.setItem('lastDiagram', name);
+  document.title = $('title').textContent = display(name);
+  markCurrent();
   $('stage').querySelector('svg')?.remove();
   $('stage').classList.remove('done');
   $('counter').textContent = '';
@@ -449,6 +462,12 @@ $('theme').addEventListener('click', () => {
   applyTheme();
 });
 applyTheme();
+$('solutions').checked = localStorage.getItem('showSolutions') === '1';
+$('solutions').addEventListener('change', () => {
+  localStorage.setItem('showSolutions', $('solutions').checked ? '1' : '0');
+  buildNav();
+  markCurrent();
+});
 addEventListener('hashchange', () => fromHash() && show(fromHash()));
 
 (async () => {
