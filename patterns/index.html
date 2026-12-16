@@ -324,7 +324,7 @@ $('theme').addEventListener('click', () => {
   applyTheme();
 });
 applyTheme();
-addEventListener('hashchange', () => files.includes(fromHash()) && show(fromHash()));
+addEventListener('hashchange', () => fromHash() && show(fromHash()));
 
 (async () => {
   try {
@@ -334,7 +334,7 @@ addEventListener('hashchange', () => files.includes(fromHash()) && show(fromHash
     return;
   }
   buildNav();
-  const start = files.includes(fromHash()) ? fromHash() : files[0];
+  const start = fromHash() || files[0];   // a direct link works even if the (cached) list lags behind
   history.replaceState(null, '', hashOf(start));
   show(start);
 })();
