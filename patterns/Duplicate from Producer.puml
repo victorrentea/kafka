@@ -1,5 +1,7 @@
 @startuml
 hide footbox
+participant Producer as P
+participant Broker as B
 
 P->B: M
 B->
