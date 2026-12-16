@@ -1,8 +1,8 @@
 @startuml
 hide footbox
 skinparam sequenceMessageAlign direction
-database DB
 participant Producer
+database DB
 participant Broker
 participant Consumer
 
