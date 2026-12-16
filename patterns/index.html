@@ -94,10 +94,17 @@ const DIR = 'patterns/';
 async function listDiagrams() {
   const cached = JSON.parse(sessionStorage.getItem('pumls') || 'null');
   if (cached && Date.now() - cached.at < 5 * 60e3) return cached.files;
-  const r = await fetch(`https://api.github.com/repos/${REPO}/git/trees/${BRANCH}?recursive=1`);
-  if (!r.ok) throw new Error(`GitHub API: ${r.status}`);
-  const files = (await r.json()).tree
-    .map(t => t.path)
+  let paths;
+  try {   // GitHub API: fresh, but 60 calls/hour per IP
+    const r = await fetch(`https://api.github.com/repos/${REPO}/git/trees/${BRANCH}?recursive=1`);
+    if (!r.ok) throw new Error(`GitHub API: ${r.status}`);
+    paths = (await r.json()).tree.map(t => t.path);
+  } catch (e) {   // jsDelivr: no such limit, but may lag behind the last push
+    const r = await fetch(`https://data.jsdelivr.com/v1/packages/gh/${REPO}@${BRANCH}?structure=flat`);
+    if (!r.ok) throw new Error(`jsDelivr: ${r.status}`);
+    paths = (await r.json()).files.map(f => f.name.slice(1));
+  }
+  const files = paths
     .filter(p => p.startsWith(DIR) && p.endsWith('.puml'))
     .map(p => p.slice(DIR.length, -'.puml'.length))
     .sort((a, b) => (a.includes('/') - b.includes('/')) || a.localeCompare(b));
