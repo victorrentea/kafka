@@ -8,8 +8,9 @@
 <!--
   Animated PlantUML sequence diagrams, no build: this page lists the .puml files next to it (GitHub API),
   renders the chosen one to SVG on a public PlantUML server, then reveals it click by click.
-  In a .puml: every arrow and every note/divider is one click, top to bottom.
-  A comment line  '&  right above an arrow shows that arrow in the same click as the one before it.
+  In a .puml: every arrow and every note/divider is one click, top to bottom; a comment line '& right
+  above an arrow shows it in the same click as the one before. With a 'later or 'last line in the file,
+  blank lines split it into blocks, one click each: normal blocks first, then 'later ones, then 'last ones.
 -->
 <script>
   // theme: 'auto' (follow the OS, default) | 'light' | 'dark'
@@ -58,6 +59,7 @@
            align-items: center; padding: 16px; cursor: pointer; }
   #stage.done { cursor: default; }
   #msg { color: var(--muted); margin-top: 40px; }
+  #title { margin: 4px 0 12px; font-size: 20px; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
   #finish { margin: 18px 0 8px; font-size: 18px; color: var(--finish); font-weight: 600;
             opacity: 0; transition: opacity .4s; visibility: hidden; }
   #stage.done #finish { opacity: 1; visibility: visible; }
@@ -70,12 +72,12 @@
 <div class="col">
 <header>
   <a id="prevDiagram" title="Previous diagram">⟨</a>
-  <span class="title" id="title"></span>
+  <span class="title"></span>
   <span id="counter"></span>
   <button id="theme"></button>
   <a id="nextDiagram" title="Next diagram">⟩</a>
 </header>
-<main id="stage"><div id="msg">Loading…</div><div id="finish">🏁 The end</div></main>
+<main id="stage"><h2 id="title"></h2><div id="msg">Loading…</div><div id="finish">🏁 The end</div></main>
 <footer>click · → · space · page-down: next step &nbsp;|&nbsp; ← · page-up: back &nbsp;|&nbsp; R / Home: restart &nbsp;|&nbsp; End: show all</footer>
 </div>
 <script>
@@ -123,16 +125,6 @@ async function renderSvg(puml) {
   return await r.text();
 }
 
-function mergeLines(puml) {   // 0-based lines of the arrows right below a '& comment
-  const lines = puml.split('\n'), out = new Set();
-  lines.forEach((l, i) => {
-    if (l.trim() !== "'&") return;
-    const j = lines.findIndex((n, k) => k > i && n.trim() && !n.trim().startsWith("'"));
-    if (j > 0) out.add(j);
-  });
-  return out;
-}
-
 // ---- navigation ------------------------------------------------------------------------------
 let files = [], current = null, diagram = null;
 const hashOf = name => '#' + name.split('/').map(encodeURIComponent).join('/');
@@ -157,6 +149,7 @@ function buildNav() {
 
 async function show(name) {
   current = name;
+  localStorage.setItem('lastDiagram', name);
   const i = files.indexOf(name);
   document.title = $('title').textContent = name;
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('cur', a.dataset.name === name));
@@ -177,17 +170,54 @@ async function show(name) {
     const svgText = await renderSvg(puml);
     if (current !== name) return;   // user moved on meanwhile
     $('msg').hidden = true;
-    $('stage').insertAdjacentHTML('afterbegin', svgText.replace(/^<\?xml[^>]*>/, ''));
-    diagram = new Diagram($('stage').querySelector('svg'), mergeLines(puml));
+    $('msg').insertAdjacentHTML('beforebegin', svgText.replace(/^<\?xml[^>]*>/, ''));
+    diagram = new Diagram($('stage').querySelector('svg'), puml);
     diagram.go(0, false);
   } catch (e) {
     $('msg').textContent = `Could not load ${name}: ${e.message}`;
   }
 }
 
+// ---- read the .puml: which source line goes in which click ----------------------------------
+// Default: every arrow, note, divider is one click, top to bottom ('& above an arrow: same click as the
+// previous one). If the file has a 'later or 'last line, it is animated by blocks instead: blank lines
+// separate blocks, each block is one click; blocks marked 'later come in a 2nd pass, 'last in a 3rd.
+const ITEM_RE = /^(?:[&/]\s*)?(?:[hr]?note\b|==|\.\.\.|ref\b|group\b|loop\b|alt\b|opt\b|par\b|critical\b|break\b|else\b)/i;
+const FRAME_RE = /^(?:group|loop|alt|opt|par|critical|break|else)\b/i;
+
+function parseSource(puml) {
+  const lines = puml.split('\n');
+  const items = [];                              // non-arrow things PlantUML draws: {line, frame}
+  const blockOf = new Array(lines.length).fill(-1);
+  const blocks = [];                             // {pass}
+  const merge = new Set();                       // arrow lines right below a '& comment
+  let block = null, inNote = false;
+  lines.forEach((raw, i) => {
+    const t = raw.trim();
+    if (!t) { block = null; return; }
+    if (/^@(start|end)uml/.test(t)) return;
+    if (!block) blocks.push(block = { pass: 1 });
+    blockOf[i] = blocks.length - 1;
+    if (t === "'later") block.pass = 2;
+    if (t === "'last") block.pass = 3;
+    if (t === "'&") {
+      const j = lines.findIndex((n, k) => k > i && n.trim() && !n.trim().startsWith("'"));
+      if (j > 0) merge.add(j);
+    }
+    if (inNote) { if (/^end\s*[hr]?note\b/i.test(t)) inNote = false; return; }
+    if (t.startsWith("'")) return;
+    if (ITEM_RE.test(t)) {
+      items.push({ line: i, frame: FRAME_RE.test(t) });
+      if (/^(?:[&/]\s*)?[hr]?note\b/i.test(t) && !t.includes(':')) inNote = true;   // multi-line note
+    }
+  });
+  const byBlocks = lines.some(l => /^'(later|last)$/.test(l.trim()));
+  return { items, blockOf, blocks, merge, byBlocks };
+}
+
 // ---- one animated diagram --------------------------------------------------------------------
 class Diagram {
-  constructor(svg, merge) {
+  constructor(svg, puml) {
     this.svg = svg;
     [, , this.W, this.H] = svg.getAttribute('viewBox').split(/\s+/).map(Number);
     svg.removeAttribute('height');
@@ -195,71 +225,103 @@ class Diagram {
     svg.style.height = 'auto';
     svg.setAttribute('preserveAspectRatio', 'xMidYMin meet');
     this.root = svg.querySelector(':scope > g');
-    this.steps = this.split(merge);
     this.defs = svg.querySelector('defs') || svg.insertBefore(document.createElementNS(SVGNS, 'defs'), svg.firstChild);
     this.clipId = 0;
-    this.reveal = this.clipRect(-10, -10, this.W + 20, 0);
-    this.root.setAttribute('clip-path', `url(#${this.reveal.parentNode.id})`);
+    this.build(parseSource(puml));
     this.step = 0;
-    this.shownY = this.revealAt(0);
   }
 
-  // PlantUML writes the timeline (messages, notes, dividers, frame headers) in source order, after the
-  // participant heads/tails. Each message is one step; each standalone loose chunk (note, divider) is one
-  // step; a chunk that spans past the next message (a loop/group frame) shows together with that message.
-  split(merge) {
+  build(src) {
+    // 1) PlantUML writes the timeline (arrows, notes, dividers, frame headers) in source order, after the
+    //    participant heads/tails. Arrows carry their source line; the rest is split into items, each a
+    //    run of shapes followed by its texts.
     const kids = [...this.root.children];
     const lastParticipant = kids.map(k => k.classList.contains('participant')).lastIndexOf(true);
     const units = [];
-    let loose = null;
+    let item = null, afterText = false;
     for (const el of kids.slice(lastParticipant + 1)) {
       if (el.classList.contains('message')) {
-        loose = null;
         units.push({ els: [el], message: true, line: +el.dataset.sourceLine });
-      } else {
-        if (!loose) units.push(loose = { els: [], message: false });
-        loose.els.push(el);
+        item = null;
+        continue;
       }
+      const isText = el.tagName === 'text';
+      if (!item || (!isText && afterText)) { units.push(item = { els: [], message: false }); afterText = false; }
+      item.els.push(el);
+      afterText = isText;
+    }
+    // 2) give each non-arrow item its source line: the n-th item between two arrows is the n-th note/divider
+    //    written between those arrows' lines
+    let prevLine = -1;
+    for (let i = 0; i < units.length; i++) {
+      if (units[i].message) { prevLine = units[i].line; continue; }
+      let j = i;
+      while (j < units.length && !units[j].message) j++;
+      const nextLine = j < units.length ? units[j].line : Infinity;
+      const srcItems = src.items.filter(s => s.line > prevLine && s.line < nextLine);
+      for (let k = i; k < j; k++) {
+        const s = srcItems[Math.min(k - i, srcItems.length - 1)];
+        units[k].line = s ? s.line : prevLine;
+        units[k].frame = !!s?.frame;
+      }
+      i = j - 1;
     }
     for (const u of units) {
       const boxes = u.els.map(e => e.getBBox()).filter(b => b.width || b.height);
-      u.top = Math.min(...boxes.map(b => b.y));
-      u.bottom = Math.max(...boxes.map(b => b.y + b.height));
+      u.top = boxes.length ? Math.min(...boxes.map(b => b.y)) : NaN;
+      u.bottom = boxes.length ? Math.max(...boxes.map(b => b.y + b.height)) : NaN;
     }
-    const firstMsg = units.findIndex(u => u.message);
-    const steps = [];
-    units.forEach((u, i) => {
-      if (!isFinite(u.top) || i < firstMsg) return;   // empty, or initial state shown from the start
-      const nextMsg = units.slice(i + 1).find(v => v.message);
-      const prev = steps[steps.length - 1];
-      if (prev && (prev.pendingFrame || (u.message && merge.has(u.line)))) {
-        prev.units.push(u);
-        prev.top = Math.min(prev.top, u.top);
-        prev.bottom = Math.max(prev.bottom, u.bottom);
-        prev.pendingFrame = false;
-      } else {
-        steps.push({ units: [u], top: u.top, bottom: u.bottom, pendingFrame: false });
+    const drawn = units.filter(u => isFinite(u.top));
+
+    // 3) group units into clicks
+    this.initial = [];
+    this.steps = [];
+    if (src.byBlocks) {
+      const byBlock = new Map();
+      for (const u of drawn) {
+        const b = src.blockOf[u.line] ?? -1;
+        if (!byBlock.has(b)) byBlock.set(b, []);
+        byBlock.get(b).push(u);
       }
-      if (!u.message && nextMsg && u.bottom > nextMsg.top + 2) steps[steps.length - 1].pendingFrame = true;
-    });
-    return steps;
+      const order = [...byBlock.keys()].sort((a, b) =>
+        ((src.blocks[a]?.pass ?? 1) - (src.blocks[b]?.pass ?? 1)) || a - b);
+      this.steps = order.map(b => byBlock.get(b));
+    } else {
+      const firstMsg = drawn.findIndex(u => u.message);
+      let joinNext = false;
+      drawn.forEach((u, i) => {
+        if (i < firstMsg) { this.initial.push(u); return; }   // state before the first arrow: shown from the start
+        const prev = this.steps[this.steps.length - 1];
+        if (prev && (joinNext || (u.message && src.merge.has(u.line)))) prev.push(u);
+        else this.steps.push([u]);
+        joinNext = !u.message && u.frame;   // a frame header shows with the arrow after it
+      });
+    }
+
+    // 4) each unit owns the vertical slot down to the next unit; activation bars and frame borders
+    //    (drawn before the participants) show only in the slots of revealed units
+    const sorted = [...drawn].sort((a, b) => a.top - b.top);
+    sorted.forEach((u, i) => { u.slot = [u.top - 2, i + 1 < sorted.length ? sorted[i + 1].top - 2 : this.H]; });
+    this.firstTop = sorted.length ? sorted[0].top - 2 : this.H;
+    this.slotClip = this.clipPathEl();
+    kids.slice(0, lastParticipant + 1)
+      .filter(k => !k.classList.contains('participant-lifeline') && !k.classList.contains('participant')
+                && !k.classList.contains('title'))
+      .forEach(k => k.setAttribute('clip-path', `url(#${this.slotClip.id})`));
+    this.units = drawn;
   }
 
-  revealAt(k) {   // y up to which the diagram is visible after k steps
-    const s = this.steps;
-    if (!s.length || k >= s.length) return this.H;
-    if (k === 0) return s[0].top - 1;
-    return Math.max(s[k - 1].bottom + 1, s[k].top - 1);
-  }
-
-  clipRect(x, y, w, h) {
+  clipPathEl() {
     const cp = document.createElementNS(SVGNS, 'clipPath');
     cp.id = `anim-clip-${++this.clipId}`;
     cp.setAttribute('clipPathUnits', 'userSpaceOnUse');
-    const r = document.createElementNS(SVGNS, 'rect');
-    Object.entries({ x, y, width: w, height: h }).forEach(([a, v]) => r.setAttribute(a, v));
-    cp.appendChild(r);
     this.defs.appendChild(cp);
+    return cp;
+  }
+  addRect(cp, x, y, w, h) {
+    const r = document.createElementNS(SVGNS, 'rect');
+    Object.entries({ x, y, width: w, height: Math.max(0, h) }).forEach(([a, v]) => r.setAttribute(a, v));
+    cp.appendChild(r);
     return r;
   }
 
@@ -271,38 +333,43 @@ class Diagram {
       const hb = head.getBBox();
       rightward = hb.x + hb.width / 2 >= (+line.getAttribute('x1') + +line.getAttribute('x2')) / 2;
     }
-    const r = this.clipRect(b.x - 2, b.y - 2, 0, b.height + 4);
-    msg.setAttribute('clip-path', `url(#${r.parentNode.id})`);
+    const cp = this.clipPathEl();
+    const r = this.addRect(cp, b.x - 2, b.y - 2, 0, b.height + 4);
+    msg.setAttribute('clip-path', `url(#${cp.id})`);
     const full = b.width + 4;
     tween(550, e => {
       r.setAttribute('width', full * e);
       if (!rightward) r.setAttribute('x', b.x - 2 + full * (1 - e));
-    }, () => { msg.removeAttribute('clip-path'); r.parentNode.remove(); });
+    }, () => { msg.removeAttribute('clip-path'); cp.remove(); });
   }
-
-  setReveal(y) { this.shownY = y; this.reveal.setAttribute('height', y + 10); }
 
   go(k, animate) {
     k = Math.max(0, Math.min(this.steps.length, k));
-    const from = this.shownY, to = this.revealAt(k);
-    if (animate && k === this.step + 1) {
-      this.steps[k - 1].units.filter(u => u.message).forEach(u => this.sweep(u.els[0]));
-      tween(350, e => this.setReveal(from + (to - from) * e));
-    } else {
-      this.setReveal(to);
+    const shown = new Set([...this.initial, ...this.steps.slice(0, k).flat()]);
+    const fresh = animate && k === this.step + 1 ? this.steps[k - 1] : [];
+    for (const u of this.units) {
+      for (const el of u.els) {
+        el.style.transition = fresh.includes(u) && !u.message ? 'opacity .35s' : 'none';
+        el.style.opacity = shown.has(u) ? 1 : 0;
+      }
+      if (fresh.includes(u) && u.message) this.sweep(u.els[0]);
     }
+    this.slotClip.replaceChildren();
+    this.addRect(this.slotClip, -10, -10, this.W + 20, this.firstTop + 10);
+    for (const u of shown) this.addRect(this.slotClip, -10, u.slot[0], this.W + 20, u.slot[1] - u.slot[0]);
     this.step = k;
     const n = this.steps.length, done = k === n;
     $('counter').textContent = done ? `🏁 ${k} / ${n}` : `${k} / ${n}`;
     $('stage').classList.toggle('done', done);
     if (done && animate) setTimeout(() => $('finish').scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 400);
-    if (animate) this.scrollTo(to);
+    if (fresh.length) this.scrollTo(Math.max(...fresh.map(u => u.bottom)));
   }
 
   scrollTo(y) {
     const stage = $('stage'), box = this.svg.getBoundingClientRect();
     const px = box.top - stage.getBoundingClientRect().top + stage.scrollTop + y * box.height / this.H;
-    if (px > stage.scrollTop + stage.clientHeight - 40) stage.scrollTo({ top: px - stage.clientHeight / 2, behavior: 'smooth' });
+    if (px > stage.scrollTop + stage.clientHeight - 40 || px < stage.scrollTop)
+      stage.scrollTo({ top: px - stage.clientHeight / 2, behavior: 'smooth' });
   }
 }
 
@@ -341,7 +408,11 @@ addEventListener('hashchange', () => fromHash() && show(fromHash()));
     return;
   }
   buildNav();
-  const start = fromHash() || files[0];   // a direct link works even if the (cached) list lags behind
+  $('nav').scrollTop = +sessionStorage.getItem('navScroll') || 0;
+  $('nav').addEventListener('scroll', () => sessionStorage.setItem('navScroll', $('nav').scrollTop));
+  // a direct link works even if the (cached) list lags behind; else reopen the last one seen
+  const last = localStorage.getItem('lastDiagram');
+  const start = fromHash() || (files.includes(last) ? last : files[0]);
   history.replaceState(null, '', hashOf(start));
   show(start);
 })();

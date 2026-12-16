@@ -1,0 +1,39 @@
+@startuml
+hide footbox
+participant Consumer order 9
+database DB order 10
+
+'last
+hnote over Producer,DB #orange: Rule#42: Grant 1€ bonus for any recharge of ≥ 5€
+
+hnote over DB: credit:0€
+-> Producer++: <font color=green>add(5€)
+Broker<-Producer--: <font color=green>CreditAdded {id} #1
+
+'later
+->Producer++:<font color=blue>add(7€)
+Broker<-Producer--: <font color=blue>CreditAdded {id} #2
+Broker->Consumer++: <font color=green>#1
+
+Consumer->Producer++: <font color=green>GET credit/{id}
+
+'later
+Consumer<--Producer--: <font color=blue>12€
+Consumer->Consumer++: bonus: +1€
+Consumer--
+Consumer->DB: <font color=green>13€
+Consumer--
+hnote over DB: credit:13€
+
+'later
+Broker->Consumer++: <font color=blue>#2
+Consumer->Producer++: <font color=blue>GET credit/{id}
+Consumer<--Producer--: <font color=blue>12€
+Consumer->DB: <font color=blue>13€
+Consumer--
+hnote over DB: credit: 13€
+
+'later
+hnote over Producer,DB #orange: Lost Update => Rule#42: broken
+
+@enduml
