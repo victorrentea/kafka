@@ -69,6 +69,7 @@
   #finish { margin: 18px 0 8px; font-size: 23px; color: var(--finish); font-weight: 600;
             opacity: 0; transition: opacity .4s; visibility: hidden; }
   #stage.done #finish { opacity: 1; visibility: visible; }
+  #stage svg { user-select: text; cursor: default; }
   #stage svg { height: auto !important; max-width: 100%; filter: var(--svg-filter); background: var(--svg-bg) !important; }
   footer { padding: 6px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
 </style>
@@ -511,7 +512,17 @@ function tween(ms, fn, done) {
 }
 
 // ---- input -----------------------------------------------------------------------------------
-$('stage').addEventListener('click', () => diagram?.go(diagram.step + 1, true));
+// text in the diagram can be selected (drag) and copied: a click that ends a selection doesn't step
+let downAt = null;
+$('stage').addEventListener('mousedown', e => downAt = [e.clientX, e.clientY]);
+$('stage').addEventListener('click', e => {
+  const dragged = downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4;
+  if (dragged || e.detail > 1 || !getSelection().isCollapsed) return;
+  stepBeforeClick = diagram?.step;
+  diagram?.go(diagram.step + 1, true);
+});
+let stepBeforeClick;   // a double-click selects a word: take back the step its first click made
+$('stage').addEventListener('dblclick', () => diagram && stepBeforeClick != null && diagram.go(stepBeforeClick, false));
 // mouse wheel / trackpad over the diagram: down = next step, up = back (one step per gesture)
 let wheelSum = 0, wheelAt = 0;
 $('stage').addEventListener('wheel', e => {
