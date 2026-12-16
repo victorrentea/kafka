@@ -1,0 +1,6 @@
+#!/bin/sh
+# Rebuilds the animated diagrams into site/ before every push, and blocks the push if a .puml fails to render.
+# Enable once per clone:  git config core.hooksPath .githooks
+command -v plantuml >/dev/null 2>&1 || { echo "pre-push: plantuml not installed, skipping diagram build"; exit 0; }
+root=$(git rev-parse --show-toplevel)
+python3 "$root/patterns/animate/build.py" || { echo "pre-push: diagram build failed, push aborted"; exit 1; }
