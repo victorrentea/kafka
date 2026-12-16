@@ -1,9 +1,9 @@
 @startuml
 hide footbox
 participant P
-participant "?" as Q
 participant B
 participant C
+participant "?" as Q
 
 P->B: M ✉️
 B->C++: M ✉️
