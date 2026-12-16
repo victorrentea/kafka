@@ -340,35 +340,54 @@ class Diagram {
       rightward = hb.x + hb.width / 2 >= (+line.getAttribute('x1') + +line.getAttribute('x2')) / 2;
     }
     const cp = this.clipPathEl();
+    cp.classList.add('sweep');
     const r = this.addRect(cp, b.x - 2, b.y - 2, 0, b.height + 4);
     msg.setAttribute('clip-path', `url(#${cp.id})`);
     const full = b.width + 4;
-    tween(550, e => {
+    tween(480, e => {
       r.setAttribute('width', full * e);
       if (!rightward) r.setAttribute('x', b.x - 2 + full * (1 - e));
     }, () => { msg.removeAttribute('clip-path'); cp.remove(); });
   }
 
+  // a click reveals one step; its arrows/notes then play one after the other, in diagram order
   go(k, animate) {
     k = Math.max(0, Math.min(this.steps.length, k));
-    const shown = new Set([...this.initial, ...this.steps.slice(0, k).flat()]);
+    const play = this.playId = (this.playId || 0) + 1;
+    this.svg.querySelectorAll('g.message[clip-path]').forEach(m => m.removeAttribute('clip-path'));   // cut running sweeps
+    this.defs.querySelectorAll('clipPath.sweep').forEach(c => c.remove());
     const fresh = animate && k === this.step + 1 ? this.steps[k - 1] : [];
-    for (const u of this.units) {
-      for (const el of u.els) {
-        el.style.transition = fresh.includes(u) && !u.message ? 'opacity .35s' : 'none';
-        el.style.opacity = shown.has(u) ? 1 : 0;
-      }
-      if (fresh.includes(u) && u.message) this.sweep(u.els[0]);
+    const shown = new Set([...this.initial, ...this.steps.slice(0, k).flat()].filter(u => !fresh.includes(u)));
+    for (const u of this.units)
+      for (const el of u.els) { el.style.transition = 'none'; el.style.opacity = shown.has(u) ? 1 : 0; }
+    this.updateSlots(shown);
+    let t = 0;
+    for (const u of this.units.filter(u => fresh.includes(u))) {
+      setTimeout(() => {
+        if (play !== this.playId) return;
+        shown.add(u);
+        this.updateSlots(shown);
+        for (const el of u.els) { el.style.transition = u.message ? 'none' : 'opacity .3s'; el.style.opacity = 1; }
+        if (u.message) this.sweep(u.els[0]);
+        this.scrollTo(u.bottom);
+      }, t);
+      t += u.message ? 520 : 320;
     }
-    this.slotClip.replaceChildren();
-    this.addRect(this.slotClip, -10, -10, this.W + 20, this.firstTop + 10);
-    for (const u of shown) this.addRect(this.slotClip, -10, u.slot[0], this.W + 20, u.slot[1] - u.slot[0]);
     this.step = k;
     const n = this.steps.length, done = k === n;
     $('counter').textContent = done ? `🏁 ${k} / ${n}` : `${k} / ${n}`;
-    $('stage').classList.toggle('done', done);
-    if (done && animate) setTimeout(() => $('finish').scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 400);
-    if (fresh.length) this.scrollTo(Math.max(...fresh.map(u => u.bottom)));
+    $('stage').classList.remove('done');
+    setTimeout(() => {
+      if (play !== this.playId || !done) return;
+      $('stage').classList.add('done');
+      if (animate) $('finish').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, t);
+  }
+
+  updateSlots(shown) {   // activation bars and frame borders follow the revealed rows
+    this.slotClip.replaceChildren();
+    this.addRect(this.slotClip, -10, -10, this.W + 20, this.firstTop + 10);
+    for (const u of shown) this.addRect(this.slotClip, -10, u.slot[0], this.W + 20, u.slot[1] - u.slot[0]);
   }
 
   scrollTo(y) {
