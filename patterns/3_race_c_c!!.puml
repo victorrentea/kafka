@@ -1,26 +1,20 @@
 @startuml
-'title Consumer Race
-'hide footbox
+title Consumer Race
+hide footbox
+participant Broker
+participant "Consumer\nThread 1" as Consumer1
+participant "Consumer\nThread 2" as Consumer2
 database DB order 9
 
-hnote over DB: 0€, <back:yellow>v:1</back>
+hnote over DB: credit:0€
 Broker->Consumer1++: CreditAdded {simId:7,+5€}
 Broker->Consumer2++: CreditAdded {simId:7,+3€}
-Consumer1<[#blue]-DB:   <font color:black>                                                0€, <back:yellow>v:1</back>
-Consumer2<-DB:  <font color:black>                       0€, <back:yellow>v:1</back>
-Consumer1-[#blue]>DB: <font color=black>                                               0+5€, <back:yellow>v:1</back>
+Consumer1<[#blue]-DB:   <font color:black>                                                0€
+Consumer2<-DB:  <font color:black>                       0€
+Consumer1-[#blue]>DB: <font color=black>                                               0+5€
 Consumer1--
-hnote over DB: 5€, <back:yellow>v:2</back>
-Consumer2->DB: <font color=red>                      0+3€, <back:yellow>v:1</back>
-Consumer2<-[#FF0000]-DB: Optimistic Locking Error
+hnote over DB: credit:5€
+Consumer2->DB: <font color=red>                      0+3€
 Consumer2--
-
-== Retry ==
-Broker->Consumer2++: CreditAdded {simId:7,+3€}
-Consumer2<-DB:  <font color:black>                        5€, <back:yellow>v:2</back>
-Consumer2->DB: <font color=black>                      5+3€, <back:yellow>v:2</back>
-Consumer2--
-hnote over DB: 8€, <back:yellow>v:3</back>
-
-
+hnote over DB: <font color=red>credit:3€</font> (expected 8€)
 @enduml

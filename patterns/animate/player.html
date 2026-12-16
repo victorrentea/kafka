@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #fff; color: #222;
+         display: flex; flex-direction: column; height: 100vh; user-select: none; }
+  header { display: flex; align-items: center; gap: 14px; padding: 8px 16px;
+           border-bottom: 1px solid #ddd; font-size: 15px; }
+  header .title { font-weight: 600; flex: 1; }
+  header a { color: #36c; text-decoration: none; }
+  header a.off { visibility: hidden; }
+  #counter { font-variant-numeric: tabular-nums; color: #666; }
+  #stage { flex: 1; overflow: auto; display: flex; justify-content: center;
+           align-items: flex-start; padding: 16px; cursor: pointer; }
+  #stage svg { height: auto !important; max-width: 100%; }
+  footer { padding: 6px 16px; font-size: 12px; color: #888; border-top: 1px solid #eee; }
+</style>
+</head>
+<body>
+<header>
+  <a href="index.html" title="All diagrams">☰</a>
+  <a id="prevDiagram" href="{{PREV}}" title="Previous diagram">⟨</a>
+  <span class="title">{{TITLE}}</span>
+  <span id="counter"></span>
+  <a id="nextDiagram" href="{{NEXT}}" title="Next diagram">⟩</a>
+</header>
+<main id="stage">{{SVG}}</main>
+<footer>click · → · space · page-down: next step &nbsp;|&nbsp; ← · page-up: back &nbsp;|&nbsp; R / Home: restart &nbsp;|&nbsp; End: show all</footer>
+<script>
+const MERGE_LINES = new Set({{MERGE}}); // 0-based source lines of arrows marked with a preceding '& comment
+const SVGNS = 'http://www.w3.org/2000/svg';
+const ZOOM = 1.4;
+
+const svg = document.querySelector('#stage svg');
+const [, , W, H] = svg.getAttribute('viewBox').split(/\s+/).map(Number);
+svg.removeAttribute('height');
+svg.style.width = (W * ZOOM) + 'px';
+svg.style.height = 'auto';
+svg.setAttribute('preserveAspectRatio', 'xMidYMin meet');
+const root = svg.querySelector(':scope > g');
+
+// ---- split the diagram into steps -------------------------------------------------------
+// PlantUML writes the timeline (messages, notes, dividers, frame headers) in source order,
+// after the participant heads/tails. Each message is one step; each standalone loose chunk
+// (note, divider) is one step; a chunk that spans past the next message (a loop/group frame)
+// is shown together with that message.
+const kids = [...root.children];
+const lastParticipant = kids.map(k => k.classList.contains('participant')).lastIndexOf(true);
+const units = [];
+let loose = null;
+for (const el of kids.slice(lastParticipant + 1)) {
+  if (el.classList.contains('message')) {
+    loose = null;
+    units.push({ els: [el], message: true, line: +el.dataset.sourceLine });
+  } else {
+    if (!loose) units.push(loose = { els: [], message: false });
+    loose.els.push(el);
+  }
+}
+for (const u of units) {
+  const boxes = u.els.map(e => e.getBBox()).filter(b => b.width || b.height);
+  u.top = Math.min(...boxes.map(b => b.y));
+  u.bottom = Math.max(...boxes.map(b => b.y + b.height));
+}
+const firstMsg = units.findIndex(u => u.message);
+const steps = [];
+units.forEach((u, i) => {
+  if (!isFinite(u.top) || i < firstMsg) return;            // empty, or initial state shown from start
+  const nextMsg = units.slice(i + 1).find(v => v.message);
+  const prev = steps[steps.length - 1];
+  const joinPrev = prev && (prev.pendingFrame || (u.message && MERGE_LINES.has(u.line)));
+  if (joinPrev) {
+    prev.units.push(u);
+    prev.top = Math.min(prev.top, u.top);
+    prev.bottom = Math.max(prev.bottom, u.bottom);
+    prev.pendingFrame = false;
+  } else {
+    steps.push({ units: [u], top: u.top, bottom: u.bottom, pendingFrame: false });
+  }
+  const cur = steps[steps.length - 1];
+  if (!u.message && nextMsg && u.bottom > nextMsg.top + 2) cur.pendingFrame = true; // frame header
+});
+
+const revealAt = k => {   // y up to which the diagram is visible after k steps
+  if (!steps.length) return H;
+  if (k === 0) return steps[0].top - 1;
+  if (k >= steps.length) return H;
+  return Math.max(steps[k - 1].bottom + 1, steps[k].top - 1);
+};
+
+// ---- clipping -----------------------------------------------------------------------------
+let defs = svg.querySelector('defs');
+if (!defs) svg.prepend(defs = document.createElementNS(SVGNS, 'defs'));
+function clipRect(id, x, y, w, h) {
+  const cp = document.createElementNS(SVGNS, 'clipPath');
+  cp.id = id;
+  cp.setAttribute('clipPathUnits', 'userSpaceOnUse');
+  const r = document.createElementNS(SVGNS, 'rect');
+  Object.entries({ x, y, width: w, height: h }).forEach(([a, v]) => r.setAttribute(a, v));
+  cp.appendChild(r);
+  defs.appendChild(cp);
+  return r;
+}
+const reveal = clipRect('reveal', -10, -10, W + 20, 0);
+root.setAttribute('clip-path', 'url(#reveal)');
+
+// ---- animation ----------------------------------------------------------------------------
+function tween(ms, fn, done) {
+  const t0 = performance.now();
+  const frame = now => {
+    const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3);
+    fn(e);
+    if (p < 1) requestAnimationFrame(frame); else done && done();
+  };
+  requestAnimationFrame(frame);
+}
+let sweepId = 0;
+function sweep(msg) {   // draw the arrow from sender to receiver
+  const b = msg.getBBox();
+  const line = msg.querySelector('line'), head = msg.querySelector('polygon');
+  let rightward = true;
+  if (line && head) {
+    const hb = head.getBBox();
+    const mid = (+line.getAttribute('x1') + +line.getAttribute('x2')) / 2;
+    rightward = hb.x + hb.width / 2 >= mid;
+  }
+  const id = 'sweep' + (++sweepId);
+  const r = clipRect(id, b.x - 2, b.y - 2, 0, b.height + 4);
+  msg.setAttribute('clip-path', `url(#${id})`);
+  const full = b.width + 4;
+  tween(550, e => {
+    r.setAttribute('width', full * e);
+    if (!rightward) r.setAttribute('x', b.x - 2 + full * (1 - e));
+  }, () => { msg.removeAttribute('clip-path'); r.parentNode.remove(); });
+}
+
+let step = 0, shownY = revealAt(0);
+function setReveal(y) { shownY = y; reveal.setAttribute('height', y + 10); }
+function go(k, animate) {
+  k = Math.max(0, Math.min(steps.length, k));
+  const from = shownY, to = revealAt(k);
+  if (animate && k === step + 1) {
+    steps[k - 1].units.filter(u => u.message).forEach(u => sweep(u.els[0]));
+    tween(350, e => setReveal(from + (to - from) * e));
+  } else {
+    setReveal(to);
+  }
+  step = k;
+  document.getElementById('counter').textContent = `${step} / ${steps.length}`;
+  history.replaceState(null, '', '#' + step);
+  if (animate) scrollIntoViewY(to);
+}
+function scrollIntoViewY(y) {
+  const stage = document.getElementById('stage');
+  const px = svg.getBoundingClientRect().top - stage.getBoundingClientRect().top + stage.scrollTop
+           + y * svg.getBoundingClientRect().height / H;
+  if (px > stage.scrollTop + stage.clientHeight - 40) stage.scrollTo({ top: px - stage.clientHeight / 2, behavior: 'smooth' });
+}
+
+document.getElementById('stage').addEventListener('click', () => go(step + 1, true));
+document.addEventListener('keydown', e => {
+  if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); go(step + 1, true); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(step - 1, false); }
+  else if (['Home', 'r', 'R'].includes(e.key)) go(0, false);
+  else if (e.key === 'End') go(steps.length, false);
+});
+['prevDiagram', 'nextDiagram'].forEach(id => {
+  const a = document.getElementById(id);
+  if (!a.getAttribute('href')) a.classList.add('off');
+});
+go(+location.hash.slice(1) || 0, false);
+</script>
+</body>
+</html>

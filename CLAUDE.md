@@ -48,7 +48,7 @@ Multi-module Maven project (Java 21, Spring Boot 3.5.6, Spring Kafka):
 | `avro` | Avro schema registration and serialization with Schema Registry |
 | `kafka-transactions` | Transactional message processing patterns |
 | `debezium` | Change-data-capture: Debezium Connect streams Postgres tables to Kafka topics (Postgres + Connect in `debezium/docker-compose.yml`) |
-| `patterns/` | 50+ PlantUML diagrams illustrating each pattern |
+| `patterns/` | 50+ PlantUML sequence diagrams illustrating each pattern |
 
 ## Architecture (kafka-intro)
 
@@ -77,3 +77,8 @@ Consumer group ID defaults to `app` (configured in `application.yaml`); `applica
 
 - `kafka-intro/src/main/resources/application.yaml` — Main config (Kafka bootstrap, H2 TCP at :9099 started by `StartDB`, consumer concurrency=2)
 - `kafka-intro/src/test/resources/application-test.properties` — Test overrides (P6Spy SQL logging, scheduled jobs disabled, `auto-offset-reset=earliest`)
+
+## Animated diagrams (patterns/animate)
+
+`python3 patterns/animate/build.py` renders every `patterns/**/*.puml` with PlantUML (`$PLANTUML`, default `plantuml`) into `site/` (gitignored): one HTML page per diagram that reveals it top-down, one click per arrow/note/divider, using `data-source-line`/`class="message"` from PlantUML's SVG (needs a recent PlantUML). A comment line `'&` right above an arrow shows it in the same click as the previous one. The player is `patterns/animate/player.html`; `.github/workflows/patterns.yml` rebuilds and deploys `site/` to GitHub Pages on every push touching `patterns/`.
+
