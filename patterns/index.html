@@ -292,10 +292,13 @@ class Diagram {
     //    participant heads/tails. Arrows carry their source line; the rest is split into items, each a
     //    run of shapes followed by its texts.
     const kids = [...this.root.children];
-    const lastParticipant = kids.map(k => k.classList.contains('participant')).lastIndexOf(true);
+    const isPart = k => k.classList.contains('participant');
+    let lastParticipant = kids.findIndex(isPart);   // end of the run of heads/tails (a `create`d head sits later)
+    while (lastParticipant + 1 < kids.length && isPart(kids[lastParticipant + 1])) lastParticipant++;
     const units = [];
     let item = null, afterText = false;
     for (const el of kids.slice(lastParticipant + 1)) {
+      if (isPart(el)) continue;
       if (el.classList.contains('message')) {
         units.push({ els: [el], message: true, line: +el.dataset.sourceLine });
         item = null;
@@ -389,6 +392,20 @@ class Diagram {
     this.upToClip = this.clipPathEl();
     this.upToRect = this.addRect(this.upToClip, -10, -10, this.W + 20, 0);
     for (const a of this.activations) a.el.setAttribute('clip-path', `url(#${this.upToClip.id})`);
+    // a participant made by `create X` has its head lower down, at the arrow that creates it: head and
+    // lifeline show only once that arrow is shown
+    const heads = [...this.root.querySelectorAll('g.participant-head')];
+    const headTop = Math.min(...heads.map(h => h.getBBox().y));
+    for (const h of heads) {
+      const b = h.getBBox();
+      if (b.y - headTop < 5) continue;
+      const starter = drawn.filter(u => u.message && arrowY(u) <= b.y + b.height)
+        .sort((a, b2) => arrowY(b2) - arrowY(a))[0];
+      const uid = h.dataset.entityUid;
+      const els = [h, ...this.root.querySelectorAll(`g.participant-lifeline[data-entity-uid="${uid}"]`)];
+      if (starter) this.activations.push({ els, starter });
+    }
+    for (const a of this.activations) a.els ??= [a.el];
     this.units = drawn;
   }
 
@@ -461,7 +478,7 @@ class Diagram {
   }
 
   updateSlots(shown) {   // activation bars and frame borders follow the revealed rows
-    for (const a of this.activations) a.el.style.opacity = shown.has(a.starter) ? 1 : 0;
+    for (const a of this.activations) for (const el of a.els) el.style.opacity = shown.has(a.starter) ? 1 : 0;
     const lowest = Math.max(this.firstTop, ...[...shown].map(u => u.slot[1]));
     this.upToRect.setAttribute('height', lowest + 10);
     this.slotClip.replaceChildren();

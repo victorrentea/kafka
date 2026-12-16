@@ -8,7 +8,6 @@ participant Broker
 participant Consumer
 
 hnote over DB: credit:0€
-& hnote over ReadDB: credit:0€
 -> Producer++: <font color=green>add(5€)
 
 Producer->DB: <font color=green>UPDATE credit=5€ + COMMIT
@@ -24,6 +23,7 @@ Broker->Consumer++: <font color=green>✉️
 '0
 Consumer->Producer++: GET credit/{id}
 
+create ReadDB
 Producer->ReadDB++ #lightblue: <font color=blue>SELECT
 
 ReadDB-->Producer--: <font color=red>0€
