@@ -32,10 +32,12 @@
 <style>
   :root { --bg: #fff; --fg: #222; --nav-bg: #fafafa; --line: #ddd; --muted: #888; --nav-fg: #333;
           --hover: #eef3fb; --cur-bg: #dbe7fb; --cur-fg: #124; --link: #36c; --finish: #2a7;
-          --svg-filter: none; color-scheme: light; }
+          --svg-filter: none; --svg-bg: #fff; color-scheme: light; }
   :root[data-theme=dark] { --bg: #191919; --fg: #ddd; --nav-bg: #1f1f1f; --line: #333; --muted: #888;
           --nav-fg: #bbb; --hover: #2a2d33; --cur-bg: #2f3d55; --cur-fg: #fff; --link: #7aa7ff;
-          --finish: #4c9; --svg-filter: invert(.9) hue-rotate(180deg); color-scheme: dark; }
+          --finish: #4c9; --svg-filter: invert(1) hue-rotate(180deg); --svg-bg: #e6e6e6; color-scheme: dark; }
+  /* emojis are re-drawn on top with the same filter, so in dark mode they come out un-inverted */
+  :root[data-theme=dark] .emoji-fix { filter: invert(1) hue-rotate(180deg); }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--fg);
          display: flex; height: 100vh; user-select: none; }
@@ -64,7 +66,7 @@
   #finish { margin: 18px 0 8px; font-size: 23px; color: var(--finish); font-weight: 600;
             opacity: 0; transition: opacity .4s; visibility: hidden; }
   #stage.done #finish { opacity: 1; visibility: visible; }
-  #stage svg { height: auto !important; max-width: 100%; filter: var(--svg-filter); }
+  #stage svg { height: auto !important; max-width: 100%; filter: var(--svg-filter); background: var(--svg-bg) !important; }
   footer { padding: 6px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
 </style>
 </head>
@@ -178,6 +180,7 @@ async function show(name) {
     if (current !== name) return;   // user moved on meanwhile
     $('msg').hidden = true;
     $('msg').insertAdjacentHTML('beforebegin', svgText.replace(/^<\?xml[^>]*>/, ''));
+    fixEmojis($('stage').querySelector('svg'));
     diagram = new Diagram($('stage').querySelector('svg'), puml);
     diagram.go(0, false);
   } catch (e) {
@@ -222,6 +225,25 @@ function parseSource(puml) {
   });
   const byBlocks = lines.some(l => /^'(later|last|\d+)$/.test(l.trim()));
   return { items, blockOf, blocks, merge, byBlocks };
+}
+
+// Dark mode inverts the whole SVG; an emoji is a glyph inside a <text>, so it cannot be excluded.
+// Instead each emoji gets a copy right on top of it that dark mode inverts once more (= original colors).
+function fixEmojis(svg) {
+  for (const t of [...svg.querySelectorAll('text')]) {
+    for (const m of t.textContent.matchAll(/\p{Extended_Pictographic}\uFE0F?/gu)) {
+      let p;
+      try { p = t.getStartPositionOfChar(m.index); } catch (e) { continue; }
+      const c = document.createElementNS(SVGNS, 'text');
+      c.setAttribute('x', p.x);
+      c.setAttribute('y', p.y);
+      c.setAttribute('font-size', t.getAttribute('font-size') || 13);
+      if (t.getAttribute('font-family')) c.setAttribute('font-family', t.getAttribute('font-family'));
+      c.setAttribute('class', 'emoji-fix');
+      c.textContent = m[0];
+      t.after(c);
+    }
+  }
 }
 
 // ---- one animated diagram --------------------------------------------------------------------
