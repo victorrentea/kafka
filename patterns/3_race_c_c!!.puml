@@ -2,14 +2,14 @@
 title Consumer Race
 hide footbox
 skinparam sequenceMessageAlign direction
-participant Broker
+entity CreditAdded as Broker
 participant "Consumer\nThread 1" as Consumer1
 participant "Consumer\nThread 2" as Consumer2
 database DB order 9
 
 hnote over DB: credit:0€
-Broker->Consumer1++ #lightgreen: CreditAdded\n{simId:7, amount:+5€}
-Broker->Consumer2++ #lightblue: CreditAdded\n{simId:7, amount:+3€}
+Broker->Consumer1++ #lightgreen: {simId:7, amount:+5€}
+Broker->Consumer2++ #lightblue: {simId:7, amount:+3€}
 Consumer1<[#green]-DB:   <font color=green>0€
 Consumer2<[#blue]-DB:  <font color=blue>0€
 Consumer1-[#green]>DB: <font color=green>0+5€
