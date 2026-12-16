@@ -9,8 +9,9 @@
   Animated PlantUML sequence diagrams, no build: this page lists the .puml files next to it (GitHub API),
   renders the chosen one to SVG on a public PlantUML server, then reveals it click by click.
   In a .puml: every arrow and every note/divider is one click, top to bottom; a comment line '& right
-  above an arrow shows it in the same click as the one before. With a 'later or 'last line in the file,
-  blank lines split it into blocks, one click each: normal blocks first, then 'later ones, then 'last ones.
+  above an arrow shows it in the same click as the one before. With a 'later, 'last or 'N line in the file,
+  blank lines split it into blocks, one click each: unmarked blocks first, then 'N blocks by N ('later = '2),
+  then 'last ones.
 -->
 <script>
   // theme: 'auto' (follow the OS, default) | 'light' | 'dark'
@@ -186,8 +187,9 @@ async function show(name) {
 
 // ---- read the .puml: which source line goes in which click ----------------------------------
 // Default: every arrow, note, divider is one click, top to bottom ('& above an arrow: same click as the
-// previous one). If the file has a 'later or 'last line, it is animated by blocks instead: blank lines
-// separate blocks, each block is one click; blocks marked 'later come in a 2nd pass, 'last in a 3rd.
+// previous one). If the file has a 'later, 'last or 'N line (N = 1, 2, 3...), it is animated by blocks
+// instead: blank lines separate blocks, each block is one click. Pass 1 = unmarked blocks, then the 'N
+// blocks in order of N ('later = '2), 'last ones at the very end; within a pass, in file order.
 const ITEM_RE = /^(?:[&/]\s*)?(?:[hr]?note\b|==|\.\.\.|ref\b|group\b|loop\b|alt\b|opt\b|par\b|critical\b|break\b|else\b)/i;
 const FRAME_RE = /^(?:group|loop|alt|opt|par|critical|break|else)\b/i;
 
@@ -205,7 +207,8 @@ function parseSource(puml) {
     if (!block) blocks.push(block = { pass: 1 });
     blockOf[i] = blocks.length - 1;
     if (t === "'later") block.pass = 2;
-    if (t === "'last") block.pass = 3;
+    if (t === "'last") block.pass = Infinity;
+    if (/^'\d+$/.test(t)) block.pass = +t.slice(1);
     if (t === "'&") {
       const j = lines.findIndex((n, k) => k > i && n.trim() && !n.trim().startsWith("'"));
       if (j > 0) merge.add(j);
@@ -217,7 +220,7 @@ function parseSource(puml) {
       if (/^(?:[&/]\s*)?[hr]?note\b/i.test(t) && !t.includes(':')) inNote = true;   // multi-line note
     }
   });
-  const byBlocks = lines.some(l => /^'(later|last)$/.test(l.trim()));
+  const byBlocks = lines.some(l => /^'(later|last|\d+)$/.test(l.trim()));
   return { items, blockOf, blocks, merge, byBlocks };
 }
 
