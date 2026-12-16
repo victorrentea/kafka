@@ -24,6 +24,7 @@ Broker->Consumer++: <font color=green>✉️
 Consumer->Producer++: GET credit/{id}
 
 Producer->DB++ #lightblue: <font color=blue>SELECT (conn #2)
+
 DB-->Producer--: <font color=red>0€
 Consumer<--Producer--: <font color=red>0€ (old data)
 Consumer--
