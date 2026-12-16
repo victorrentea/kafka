@@ -7,7 +7,7 @@
         <artifactId>kafka</artifactId>
         <version>1.0</version>
     </parent>
-    <artifactId>kafka-debezium</artifactId>
+    <artifactId>debezium</artifactId>
 
     <dependencies>
         <dependency>

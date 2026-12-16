@@ -15,12 +15,12 @@
     <packaging>pom</packaging>
 
     <modules>
-        <module>kafka-avro</module>
+        <module>avro</module>
         <module>kafka-intro</module>
         <module>kafka-tx</module>
         <module>kafka-streams</module>
         <module>library</module>
-        <module>kafka-debezium</module>
+        <module>debezium</module>
     </modules>
 
     <properties>

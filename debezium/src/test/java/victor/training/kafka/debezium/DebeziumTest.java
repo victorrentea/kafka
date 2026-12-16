@@ -19,7 +19,7 @@ import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Prerequisites: start root docker-compose (Kafka) then kafka-debezium/docker-compose.yml (Postgres + Debezium Connect).
+ * Prerequisites: start root docker-compose (Kafka) then debezium/docker-compose.yml (Postgres + Debezium Connect).
  */
 @SpringBootTest
 class DebeziumTest {

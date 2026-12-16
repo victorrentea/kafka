@@ -50,10 +50,10 @@ Multi-module Maven project (Java 21, Spring Boot 3.5.6, Spring Kafka):
 |---|---|
 | `kafka-intro` | Main training module — one package per Kafka pattern under `victor.training.kafka` |
 | `kafka-streams` | Kafka Streams topologies (game, words, metrics, notifications, time) |
-| `kafka-avro` | Avro schema registration and serialization with Schema Registry |
+| `avro` | Avro schema registration and serialization with Schema Registry |
 | `kafka-tx` | Transactional message processing patterns |
 | `library` | Exercise: library apps (`checkout`, `member`, `teleport`, `reminder`, `e2e`) calling each other over HTTP, to be converted to Kafka events (TODOs in each `Events.java`) |
-| `kafka-debezium` | Change-data-capture: Debezium Connect streams Postgres tables to Kafka topics (Postgres + Connect in `kafka-debezium/docker-compose.yml`) |
+| `debezium` | Change-data-capture: Debezium Connect streams Postgres tables to Kafka topics (Postgres + Connect in `debezium/docker-compose.yml`) |
 | `patterns/` | 50+ PlantUML diagrams illustrating each pattern |
 
 ## Architecture (kafka-intro)
