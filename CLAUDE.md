@@ -16,7 +16,11 @@ mvn spring-boot:run -pl kafka-intro
 
 # Start Kafka infrastructure (Kafka on :9092, Kafdrop UI on :9000)
 docker-compose up -d
+# ksqlDB server + CLI, on top of the above
+docker-compose -f docker-compose-ksql.yml up -d
 ```
+
+Without Docker: `podman.md` has the equivalent `podman run` for the broker.
 
 ## Testing
 
@@ -29,6 +33,11 @@ mvn test -pl kafka-intro -Dtest=TestedSenderTest
 
 # Single test method
 mvn test -pl kafka-intro -Dtest=TestedSenderTest#sends
+```
+
+```bash
+# library e2e: builds member/teleport/checkout, starts their jars (:8082/:8083/:8085), runs library/e2e
+library/run-e2e.sh
 ```
 
 Tests use JUnit 5 + Spring Boot Test + Mockito. The base class `IntegrationTest` (kafka-intro) spins up a real embedded Kafka context via `@SpringBootTest` and provides helpers for consumer lag assertions and partition assignment waiting.
@@ -60,8 +69,13 @@ Each sub-package under `victor.training.kafka` (module `kafka-intro`) represents
 - **batch** — Batch consumer processing
 - **shedlock** — Distributed scheduling with ShedLock
 - **interceptor** — Producer/consumer interceptors for tracing
+- **tracing** — HTTP → Kafka → HTTP chain demonstrating OpenTelemetry context propagation
+- **compact** — Compacted topic (countries) re-read from the start on every startup
+- **schema** — Consumer-side adapter upgrading any schema version of an event to the current one
+- **sim** — Exercise: out-of-order events (credit added / offer activated on a SIM) breaking a business rule; fix options listed in a TODO
+- **test** — Production code (`TestedSender`, `TestedListener`) exercised by the testing-technique examples in `src/test/.../test`
 
-`Event` is the core message type with inner `Serializer`/`Deserializer` classes.
+`intro.Event` is the basic message type: a sealed interface of records (polymorphic JSON via `JsonUtils.sealedJackson`) with inner `Serializer`/`Deserializer` classes referenced by name from `application.yaml`.
 
 Consumer group ID defaults to `app` (configured in `application.yaml`); `application-test.properties` sets `spring.application.name=app-test` and `auto-offset-reset=earliest` (its random-group-id line is commented out).
 
