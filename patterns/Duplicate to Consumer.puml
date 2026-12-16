@@ -1,5 +1,4 @@
 @startuml
-title Duplicated Consume
 hide footbox
 
 P->B: M

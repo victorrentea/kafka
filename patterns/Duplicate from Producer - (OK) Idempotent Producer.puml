@@ -1,5 +1,4 @@
 @startuml
-title Idempotent Kafka Producer\nvia thread_id + sequence number
 hide footbox
 
 hnote over KProducer: 1 thread
