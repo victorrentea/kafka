@@ -1,10 +1,44 @@
 @startuml
-hide footbox
-database DB order 99
+participant Broker
+participant Consumer
+database DB
 
-Broker->Consumer++: consume(M)
-Broker<-Consumer: Ack M
-'Consumer->DB: updates
+== Ack each message (AckMode.RECORD) ==
+Broker->Consumer++: M1
+Consumer->DB: updates
+Broker<-Consumer--: Ack M1
 
-'Consumer->DB: kafka\nconsumer\noffsets
+== Batch ack (AckMode.BATCH = Spring's default) ==
+Broker->Consumer++: poll ⇒ [M2, M3, M4]
+Consumer->DB: process M2
+Consumer->DB: process M3
+Consumer->DB: process M4
+Broker<-Consumer--: Ack M4 ⇒ M2..M4
+hnote over Broker,Consumer #pink: crash before the ack ⇒ on restart\nM2..M4 are consumed again (dups)
+
+== Async ack: processed in parallel, acked out of order ==
+Broker->Consumer++: M5
+create Thread1
+Consumer->Thread1++ #lightgreen: <font color=green>process(M5)
+Broker->Consumer: M6
+create Thread2
+Consumer->Thread2++ #lightblue: <font color=blue>process(M6)
+Consumer<--Thread2--: <font color=blue>done M6
+Broker<-Consumer: Ack M6
+hnote over Broker #pink: Ack M6 implies\nM1..M5 are done
+Thread1->Thread1: <font color=red>💥 crash
+Thread1--
+Consumer--
+hnote over Broker,Thread2 #pink: ❌ M5 is lost: its offset was already committed\n✅ asyncAcks=true: the commit waits until M5 is acked too
+
+== Ack every 2 messages, at least once per 5s (AckMode.COUNT_TIME) ==
+Broker->Consumer++: M7
+Consumer->DB: process M7
+Broker->Consumer: M8
+Consumer->DB: process M8
+Broker<-Consumer: Ack M8 (2 messages)
+Broker->Consumer: M9
+Consumer->DB: process M9
+hnote over Consumer: ⏱️ 5s, nothing else came
+Broker<-Consumer--: Ack M9 (5s passed)
 @enduml
