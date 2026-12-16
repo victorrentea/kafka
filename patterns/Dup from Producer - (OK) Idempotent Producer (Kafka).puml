@@ -1,7 +1,8 @@
 @startuml
 hide footbox
+participant "Producer\n(1 thread)" as KProducer
+participant Broker as KBroker
 
-hnote over KProducer: 1 thread
 KProducer->KProducer: p_id=uuid()\nseq=0
 
 ->KProducer++: send M1

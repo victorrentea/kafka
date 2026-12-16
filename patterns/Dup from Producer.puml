@@ -4,10 +4,11 @@ participant Producer as P
 participant Broker as B
 
 P->B: M
-B->
+B->: M
 hnote over P: timeout
 P->B: M
 hnote over B: dup discarded
+B-->P: Ack M
 @enduml
 Ideas:
 ? ts
