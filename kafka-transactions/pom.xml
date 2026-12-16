@@ -7,7 +7,7 @@
         <artifactId>kafka</artifactId>
         <version>1.0</version>
     </parent>
-    <artifactId>kafka-tx</artifactId>
+    <artifactId>kafka-transactions</artifactId>
 
     <dependencies>
     </dependencies>

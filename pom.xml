@@ -17,7 +17,7 @@
     <modules>
         <module>avro</module>
         <module>kafka-intro</module>
-        <module>kafka-tx</module>
+        <module>kafka-transactions</module>
         <module>kafka-streams</module>
         <module>library</module>
         <module>debezium</module>
