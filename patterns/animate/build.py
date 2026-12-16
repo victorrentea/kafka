@@ -77,30 +77,32 @@ def main():
         names[rel] = base
     slug_of = names.get
 
+    def nav(current):
+        items, folder = [], None
+        for rel, _, _ in pages:
+            if rel.parent != folder:
+                folder = rel.parent
+                if str(folder) != '.':
+                    items.append(f'<h3>{html.escape(str(folder))}/</h3>')
+            cur = ' class="cur"' if rel == current else ''
+            items.append(f'<a href="{slug_of(rel)}"{cur}>{html.escape(rel.stem)}</a>')
+        return '\n'.join(items)
+
     for i, (rel, svg, merges) in enumerate(pages):
         page = (template
                 .replace('{{TITLE}}', html.escape(str(rel.with_suffix(''))))
                 .replace('{{PREV}}', slug_of(pages[i - 1][0]) if i > 0 else '')
                 .replace('{{NEXT}}', slug_of(pages[i + 1][0]) if i + 1 < len(pages) else '')
+                .replace('{{NAV}}', nav(rel))
                 .replace('{{MERGE}}', json.dumps(merges))
                 .replace('{{SVG}}', svg))
         (OUT / slug_of(rel)).write_text(page, encoding='utf-8')
 
-    items, folder = [], None
-    for rel, _, _ in pages:
-        if rel.parent != folder:
-            folder = rel.parent
-            if str(folder) != '.':
-                items.append(f'</ul><h2>{html.escape(str(folder))}/</h2><ul>')
-        items.append(f'<li><a href="{slug_of(rel)}">{html.escape(rel.stem)}</a></li>')
+    first = slug_of(pages[0][0])
     (OUT / 'index.html').write_text(f'''<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Messaging patterns, step by step</title>
-<style>body{{font-family:system-ui,sans-serif;max-width:760px;margin:32px auto;padding:0 16px;color:#222}}
-li{{margin:4px 0}} a{{color:#36c;text-decoration:none}} a:hover{{text-decoration:underline}} h2{{margin-top:28px;font-size:18px}}</style>
-</head><body><h1>Messaging patterns, step by step</h1>
-<p>Open a diagram, then click (or press →) to see the next message.</p>
-<ul>{"".join(items)}</ul></body></html>''', encoding='utf-8')
+<html lang="en"><head><meta charset="utf-8"><title>Messaging patterns, step by step</title>
+<meta http-equiv="refresh" content="0; url={first}"></head>
+<body><a href="{first}">Messaging patterns, step by step</a></body></html>''', encoding='utf-8')
     print(f'{len(pages)} diagrams -> {OUT}')
 
 

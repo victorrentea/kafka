@@ -7,7 +7,17 @@
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, sans-serif; background: #fff; color: #222;
-         display: flex; flex-direction: column; height: 100vh; user-select: none; }
+         display: flex; height: 100vh; user-select: none; }
+  nav { width: 300px; flex-shrink: 0; overflow-y: auto; border-right: 1px solid #ddd;
+        background: #fafafa; padding: 10px 0; font-size: 13px; }
+  nav .head { padding: 4px 14px 10px; font-weight: 600; font-size: 14px; }
+  nav h3 { margin: 14px 14px 4px; font-size: 12px; color: #888; font-weight: 600; }
+  nav a { display: block; padding: 4px 14px; color: #333; text-decoration: none;
+          overflow-wrap: anywhere; }
+  nav a:hover { background: #eef3fb; }
+  nav a.cur { background: #dbe7fb; color: #124; font-weight: 600; }
+  .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  @media (max-width: 800px) { nav { display: none; } }
   header { display: flex; align-items: center; gap: 14px; padding: 8px 16px;
            border-bottom: 1px solid #ddd; font-size: 15px; }
   header .title { font-weight: 600; flex: 1; }
@@ -21,8 +31,11 @@
 </style>
 </head>
 <body>
+<nav><div class="head">Messaging patterns</div>
+{{NAV}}
+</nav>
+<div class="col">
 <header>
-  <a href="index.html" title="All diagrams">☰</a>
   <a id="prevDiagram" href="{{PREV}}" title="Previous diagram">⟨</a>
   <span class="title">{{TITLE}}</span>
   <span id="counter"></span>
@@ -30,6 +43,7 @@
 </header>
 <main id="stage">{{SVG}}</main>
 <footer>click · → · space · page-down: next step &nbsp;|&nbsp; ← · page-up: back &nbsp;|&nbsp; R / Home: restart &nbsp;|&nbsp; End: show all</footer>
+</div>
 <script>
 const MERGE_LINES = new Set({{MERGE}}); // 0-based source lines of arrows marked with a preceding '& comment
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -172,6 +186,7 @@ document.addEventListener('keydown', e => {
   const a = document.getElementById(id);
   if (!a.getAttribute('href')) a.classList.add('off');
 });
+document.querySelector('nav a.cur')?.scrollIntoView({ block: 'center' });
 go(+location.hash.slice(1) || 0, false);
 </script>
 </body>
