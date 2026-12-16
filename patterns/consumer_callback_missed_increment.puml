@@ -19,11 +19,10 @@ Consumer->Producer++: <font color=green>GET credit/{id}
 
 'later
 Consumer<--Producer--: <font color=blue>12€
-Consumer->Consumer++: bonus: +1€
+Consumer->DB: <font color=green>12€
+hnote over DB: credit:12€
+Broker<-Consumer: <font color=green>BonusGranted {+1€}
 Consumer--
-Consumer->DB: <font color=green>13€
-Consumer--
-hnote over DB: credit:13€
 
 'later
 Broker->Consumer++: <font color=blue>#2
