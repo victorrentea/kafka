@@ -16,5 +16,5 @@ Consumer1--
 hnote over DB: credit:5€
 Consumer2-[#red]>DB: <font color=red>                      0+3€
 Consumer2--
-hnote over DB: <font color=red>credit:3€ ❌</font>\n(expected 8€)
+hnote over DB: credit:3€ ❌\n<font color=red>(expected: 8€)</font>
 @enduml
