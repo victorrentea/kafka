@@ -100,26 +100,31 @@ const REPO = location.hostname.endsWith('.github.io')
 const BRANCH = 'main';
 const DIR = 'patterns/';
 
-async function listDiagrams(fresh) {
-  const cached = JSON.parse(sessionStorage.getItem('pumls') || 'null');
-  if (!fresh && cached && Date.now() - cached.at < 60e3) return cached.files;
+async function listDiagrams() {
   let paths;
-  try {   // GitHub API: fresh, but 60 calls/hour per IP
-    const r = await fetch(`https://api.github.com/repos/${REPO}/git/trees/${BRANCH}?recursive=1`);
+  try {   // GitHub API, revalidated on every load: a 304 (unchanged) doesn't count against its 60 calls/hour per IP
+    const r = await fetch(`https://api.github.com/repos/${REPO}/git/trees/${BRANCH}?recursive=1`, { cache: 'no-cache' });
     if (!r.ok) throw new Error(`GitHub API: ${r.status}`);
     paths = (await r.json()).tree.map(t => t.path);
   } catch (e) {   // jsDelivr: no such limit, but may lag behind the last push
-    const r = await fetch(`https://data.jsdelivr.com/v1/packages/gh/${REPO}@${BRANCH}?structure=flat`);
-    if (!r.ok) throw new Error(`jsDelivr: ${r.status}`);
-    paths = (await r.json()).files.map(f => f.name.slice(1));
+    try {
+      const r = await fetch(`https://data.jsdelivr.com/v1/packages/gh/${REPO}@${BRANCH}?structure=flat`);
+      if (!r.ok) throw new Error(`jsDelivr: ${r.status}`);
+      paths = (await r.json()).files.map(f => f.name.slice(1));
+    } catch (e2) {   // both down: the last list seen
+      const cached = JSON.parse(localStorage.getItem('pumls') || 'null');
+      if (cached) return cached;
+      throw e2;
+    }
   }
   const files = paths
     .filter(p => p.startsWith(DIR) && p.endsWith('.puml'))
     .map(p => p.slice(DIR.length, -'.puml'.length))
-    .sort((a, b) => (a.includes('/') - b.includes('/')) || a.localeCompare(b));
-  sessionStorage.setItem('pumls', JSON.stringify({ at: Date.now(), files }));
+    .sort(byName);
+  localStorage.setItem('pumls', JSON.stringify(files));
   return files;
 }
+const byName = (a, b) => (a.includes('/') - b.includes('/')) || a.localeCompare(b);
 
 // 'hide footbox' is implied (unless the file says 'show footbox'); added at the end, so line numbers stay put
 function withDefaults(puml) {
@@ -130,11 +135,11 @@ function withDefaults(puml) {
 
 async function renderSvg(puml) {
   const hex = [...new TextEncoder().encode(puml)].map(b => b.toString(16).padStart(2, '0')).join('');
-  try {
-    const r = await fetch(`https://www.plantuml.com/plantuml/svg/~h${hex}`);
+  try {   // kroki.io answers in ~0.1s, plantuml.com in ~0.6s or more
+    const r = await fetch('https://kroki.io/plantuml/svg', { method: 'POST', body: puml, headers: { 'Content-Type': 'text/plain' } });
     if (r.ok) return await r.text();
   } catch (e) { /* fall back */ }
-  const r = await fetch('https://kroki.io/plantuml/svg', { method: 'POST', body: puml, headers: { 'Content-Type': 'text/plain' } });
+  const r = await fetch(`https://www.plantuml.com/plantuml/svg/~h${hex}`);
   if (!r.ok) throw new Error(`PlantUML render failed: ${r.status}`);
   return await r.text();
 }
@@ -193,10 +198,11 @@ async function show(name) {
   try {
     const r = await fetch(name.split('/').map(encodeURIComponent).join('/') + '.puml', { cache: 'no-cache' });
     if (!r.ok) {   // renamed or deleted since the list was cached: refresh the list
-      listDiagrams(true).then(f => { files = f; buildNav(); }, () => {});
+      listDiagrams().then(f => { files = f; buildNav(); }, () => {});
       throw new Error(`${name}.puml not found (renamed or deleted?)`);
     }
     const puml = await r.text();
+    if (!files.includes(name)) { files = [...files, name].sort(byName); buildNav(); }   // here, not pushed yet
     const svgText = await renderSvg(withDefaults(puml));
     if (current !== name) return;   // user moved on meanwhile
     $('msg').hidden = true;
