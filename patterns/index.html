@@ -60,7 +60,7 @@
   #stage.done { cursor: default; }
   #msg { color: var(--muted); margin-top: 40px; }
   #title { margin: 4px 0 12px; font-size: 20px; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
-  #finish { margin: 18px 0 8px; font-size: 18px; color: var(--finish); font-weight: 600;
+  #finish { margin: 18px 0 8px; font-size: 23px; color: var(--finish); font-weight: 600;
             opacity: 0; transition: opacity .4s; visibility: hidden; }
   #stage.done #finish { opacity: 1; visibility: visible; }
   #stage svg { height: auto !important; max-width: 100%; filter: var(--svg-filter); }
@@ -77,7 +77,7 @@
   <button id="theme"></button>
   <a id="nextDiagram" title="Next diagram">⟩</a>
 </header>
-<main id="stage"><h2 id="title"></h2><div id="msg">Loading…</div><div id="finish">🏁 The end</div></main>
+<main id="stage"><h2 id="title"></h2><div id="msg">Loading…</div><div id="finish" title="The end">🏁</div></main>
 <footer>click · → · space · page-down: next step &nbsp;|&nbsp; ← · page-up: back &nbsp;|&nbsp; R / Home: restart &nbsp;|&nbsp; End: show all</footer>
 </div>
 <script>
