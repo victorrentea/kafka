@@ -1,0 +1,23 @@
+@startuml
+hide footbox
+skinparam sequenceMessageAlign direction
+entity CreditAdded as Broker
+participant "Consumer\nThread 1" as Consumer1
+participant "Consumer\nThread 2" as Consumer2
+database DB order 9
+
+hnote over DB: credit:0€
+Broker->Consumer1++ #lightgreen: {simId:7, amount:+5€}
+Broker->Consumer2++ #lightblue: {simId:7, amount:+3€}
+Consumer1-[#green]>DB: <font color=green>SELECT ... FOR UPDATE
+Consumer1<[#green]-DB: <font color=green>0€ <&lock-locked>
+Consumer2-[#blue]>DB: <font color=blue>SELECT ... FOR UPDATE
+hnote over Consumer2 #FFAAAA: blocked:\nrow locked
+Consumer1-[#green]>DB: <font color=green>0+5€, COMMIT <&lock-unlocked>
+Consumer1--
+hnote over DB: credit:5€
+Consumer2<[#blue]-DB: <font color=blue>5€ <&lock-locked>
+Consumer2-[#blue]>DB: <font color=blue>5+3€, COMMIT <&lock-unlocked>
+Consumer2--
+hnote over DB: credit:8€ ✅
+@enduml
