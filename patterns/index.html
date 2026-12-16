@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="darkreader-lock">
+<title>Messaging patterns, step by step</title>
+<!--
+  Animated PlantUML sequence diagrams, no build: this page lists the .puml files next to it (GitHub API),
+  renders the chosen one to SVG on a public PlantUML server, then reveals it click by click.
+  In a .puml: every arrow and every note/divider is one click, top to bottom.
+  A comment line  '&  right above an arrow shows that arrow in the same click as the one before it.
+-->
+<script>
+  // theme: 'auto' (follow the OS, default) | 'light' | 'dark'
+  const themeMode = () => localStorage.getItem('theme') || 'auto';
+  const darkOS = matchMedia('(prefers-color-scheme: dark)');
+  function applyTheme() {
+    const m = themeMode();
+    document.documentElement.dataset.theme = m === 'auto' ? (darkOS.matches ? 'dark' : 'light') : m;
+    const btn = document.getElementById('theme');
+    if (btn) {
+      btn.textContent = { auto: '🌓', light: '☀️', dark: '🌙' }[m];
+      btn.title = `Theme: ${m === 'auto' ? 'same as OS' : m} (click to change)`;
+    }
+  }
+  darkOS.addEventListener('change', applyTheme);
+  applyTheme();
+</script>
+<style>
+  :root { --bg: #fff; --fg: #222; --nav-bg: #fafafa; --line: #ddd; --muted: #888; --nav-fg: #333;
+          --hover: #eef3fb; --cur-bg: #dbe7fb; --cur-fg: #124; --link: #36c; --finish: #2a7;
+          --svg-filter: none; color-scheme: light; }
+  :root[data-theme=dark] { --bg: #191919; --fg: #ddd; --nav-bg: #1f1f1f; --line: #333; --muted: #888;
+          --nav-fg: #bbb; --hover: #2a2d33; --cur-bg: #2f3d55; --cur-fg: #fff; --link: #7aa7ff;
+          --finish: #4c9; --svg-filter: invert(.9) hue-rotate(180deg); color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--fg);
+         display: flex; height: 100vh; user-select: none; }
+  nav { width: 300px; flex-shrink: 0; overflow-y: auto; border-right: 1px solid var(--line);
+        background: var(--nav-bg); padding: 10px 0; font-size: 13px; }
+  nav .head { padding: 4px 14px 10px; font-weight: 600; font-size: 14px; }
+  nav h3 { margin: 14px 14px 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
+  nav a { display: block; padding: 4px 14px; color: var(--nav-fg); text-decoration: none;
+          overflow-wrap: anywhere; }
+  nav a:hover { background: var(--hover); }
+  nav a.cur { background: var(--cur-bg); color: var(--cur-fg); font-weight: 600; }
+  .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  @media (max-width: 800px) { nav { display: none; } }
+  header { display: flex; align-items: center; gap: 14px; padding: 8px 16px;
+           border-bottom: 1px solid var(--line); font-size: 15px; }
+  header .title { font-weight: 600; flex: 1; }
+  header a { color: var(--link); text-decoration: none; }
+  header a.off { visibility: hidden; }
+  #theme { background: none; border: 0; font-size: 17px; cursor: pointer; padding: 0 2px; }
+  #counter { font-variant-numeric: tabular-nums; color: var(--muted); }
+  #stage { flex: 1; overflow: auto; display: flex; flex-direction: column;
+           align-items: center; padding: 16px; cursor: pointer; }
+  #stage.done { cursor: default; }
+  #msg { color: var(--muted); margin-top: 40px; }
+  #finish { margin: 18px 0 8px; font-size: 18px; color: var(--finish); font-weight: 600;
+            opacity: 0; transition: opacity .4s; visibility: hidden; }
+  #stage.done #finish { opacity: 1; visibility: visible; }
+  #stage svg { height: auto !important; max-width: 100%; filter: var(--svg-filter); }
+  footer { padding: 6px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<nav id="nav"><div class="head">Messaging patterns</div></nav>
+<div class="col">
+<header>
+  <a id="prevDiagram" title="Previous diagram">⟨</a>
+  <span class="title" id="title"></span>
+  <span id="counter"></span>
+  <button id="theme"></button>
+  <a id="nextDiagram" title="Next diagram">⟩</a>
+</header>
+<main id="stage"><div id="msg">Loading…</div><div id="finish">🏁 The end</div></main>
+<footer>click · → · space · page-down: next step &nbsp;|&nbsp; ← · page-up: back &nbsp;|&nbsp; R / Home: restart &nbsp;|&nbsp; End: show all</footer>
+</div>
+<script>
+const SVGNS = 'http://www.w3.org/2000/svg';
+const ZOOM = 1.4;
+const $ = id => document.getElementById(id);
+
+// ---- where the .puml files are ------------------------------------------------------------
+// On GitHub Pages (https://<owner>.github.io/<repo>/patterns/) the repo is derived from the URL.
+const REPO = location.hostname.endsWith('.github.io')
+  ? `${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}`
+  : 'victorrentea/kafka';
+const BRANCH = 'main';
+const DIR = 'patterns/';
+
+async function listDiagrams() {
+  const cached = JSON.parse(sessionStorage.getItem('pumls') || 'null');
+  if (cached && Date.now() - cached.at < 5 * 60e3) return cached.files;
+  const r = await fetch(`https://api.github.com/repos/${REPO}/git/trees/${BRANCH}?recursive=1`);
+  if (!r.ok) throw new Error(`GitHub API: ${r.status}`);
+  const files = (await r.json()).tree
+    .map(t => t.path)
+    .filter(p => p.startsWith(DIR) && p.endsWith('.puml'))
+    .map(p => p.slice(DIR.length, -'.puml'.length))
+    .sort((a, b) => (a.includes('/') - b.includes('/')) || a.localeCompare(b));
+  sessionStorage.setItem('pumls', JSON.stringify({ at: Date.now(), files }));
+  return files;
+}
+
+async function renderSvg(puml) {
+  const hex = [...new TextEncoder().encode(puml)].map(b => b.toString(16).padStart(2, '0')).join('');
+  try {
+    const r = await fetch(`https://www.plantuml.com/plantuml/svg/~h${hex}`);
+    if (r.ok) return await r.text();
+  } catch (e) { /* fall back */ }
+  const r = await fetch('https://kroki.io/plantuml/svg', { method: 'POST', body: puml, headers: { 'Content-Type': 'text/plain' } });
+  if (!r.ok) throw new Error(`PlantUML render failed: ${r.status}`);
+  return await r.text();
+}
+
+function mergeLines(puml) {   // 0-based lines of the arrows right below a '& comment
+  const lines = puml.split('\n'), out = new Set();
+  lines.forEach((l, i) => {
+    if (l.trim() !== "'&") return;
+    const j = lines.findIndex((n, k) => k > i && n.trim() && !n.trim().startsWith("'"));
+    if (j > 0) out.add(j);
+  });
+  return out;
+}
+
+// ---- navigation ------------------------------------------------------------------------------
+let files = [], current = null, diagram = null;
+const hashOf = name => '#' + name.split('/').map(encodeURIComponent).join('/');
+const fromHash = () => decodeURIComponent(location.hash.slice(1));
+
+function buildNav() {
+  const nav = $('nav');
+  let folder = null;
+  for (const f of files) {
+    const dir = f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '';
+    if (dir !== folder) {
+      folder = dir;
+      if (dir) nav.insertAdjacentHTML('beforeend', `<h3>${dir}/</h3>`);
+    }
+    const a = document.createElement('a');
+    a.href = hashOf(f);
+    a.textContent = f.slice(f.lastIndexOf('/') + 1);
+    a.dataset.name = f;
+    nav.appendChild(a);
+  }
+}
+
+async function show(name) {
+  current = name;
+  const i = files.indexOf(name);
+  document.title = $('title').textContent = name;
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('cur', a.dataset.name === name));
+  document.querySelector('nav a.cur')?.scrollIntoView({ block: 'nearest' });
+  for (const [id, j] of [['prevDiagram', i - 1], ['nextDiagram', i + 1]]) {
+    const a = $(id);
+    a.classList.toggle('off', !files[j]);
+    if (files[j]) a.href = hashOf(files[j]);
+  }
+  $('stage').querySelector('svg')?.remove();
+  $('stage').classList.remove('done');
+  $('counter').textContent = '';
+  $('msg').textContent = 'Loading…';
+  $('msg').hidden = false;
+  diagram = null;
+  try {
+    const puml = await (await fetch(DIR.replace('patterns/', '') + name.split('/').map(encodeURIComponent).join('/') + '.puml')).text();
+    const svgText = await renderSvg(puml);
+    if (current !== name) return;   // user moved on meanwhile
+    $('msg').hidden = true;
+    $('stage').insertAdjacentHTML('afterbegin', svgText.replace(/^<\?xml[^>]*>/, ''));
+    diagram = new Diagram($('stage').querySelector('svg'), mergeLines(puml));
+    diagram.go(0, false);
+  } catch (e) {
+    $('msg').textContent = `Could not load ${name}: ${e.message}`;
+  }
+}
+
+// ---- one animated diagram --------------------------------------------------------------------
+class Diagram {
+  constructor(svg, merge) {
+    this.svg = svg;
+    [, , this.W, this.H] = svg.getAttribute('viewBox').split(/\s+/).map(Number);
+    svg.removeAttribute('height');
+    svg.style.width = (this.W * ZOOM) + 'px';
+    svg.style.height = 'auto';
+    svg.setAttribute('preserveAspectRatio', 'xMidYMin meet');
+    this.root = svg.querySelector(':scope > g');
+    this.steps = this.split(merge);
+    this.defs = svg.querySelector('defs') || svg.insertBefore(document.createElementNS(SVGNS, 'defs'), svg.firstChild);
+    this.clipId = 0;
+    this.reveal = this.clipRect(-10, -10, this.W + 20, 0);
+    this.root.setAttribute('clip-path', `url(#${this.reveal.parentNode.id})`);
+    this.step = 0;
+    this.shownY = this.revealAt(0);
+  }
+
+  // PlantUML writes the timeline (messages, notes, dividers, frame headers) in source order, after the
+  // participant heads/tails. Each message is one step; each standalone loose chunk (note, divider) is one
+  // step; a chunk that spans past the next message (a loop/group frame) shows together with that message.
+  split(merge) {
+    const kids = [...this.root.children];
+    const lastParticipant = kids.map(k => k.classList.contains('participant')).lastIndexOf(true);
+    const units = [];
+    let loose = null;
+    for (const el of kids.slice(lastParticipant + 1)) {
+      if (el.classList.contains('message')) {
+        loose = null;
+        units.push({ els: [el], message: true, line: +el.dataset.sourceLine });
+      } else {
+        if (!loose) units.push(loose = { els: [], message: false });
+        loose.els.push(el);
+      }
+    }
+    for (const u of units) {
+      const boxes = u.els.map(e => e.getBBox()).filter(b => b.width || b.height);
+      u.top = Math.min(...boxes.map(b => b.y));
+      u.bottom = Math.max(...boxes.map(b => b.y + b.height));
+    }
+    const firstMsg = units.findIndex(u => u.message);
+    const steps = [];
+    units.forEach((u, i) => {
+      if (!isFinite(u.top) || i < firstMsg) return;   // empty, or initial state shown from the start
+      const nextMsg = units.slice(i + 1).find(v => v.message);
+      const prev = steps[steps.length - 1];
+      if (prev && (prev.pendingFrame || (u.message && merge.has(u.line)))) {
+        prev.units.push(u);
+        prev.top = Math.min(prev.top, u.top);
+        prev.bottom = Math.max(prev.bottom, u.bottom);
+        prev.pendingFrame = false;
+      } else {
+        steps.push({ units: [u], top: u.top, bottom: u.bottom, pendingFrame: false });
+      }
+      if (!u.message && nextMsg && u.bottom > nextMsg.top + 2) steps[steps.length - 1].pendingFrame = true;
+    });
+    return steps;
+  }
+
+  revealAt(k) {   // y up to which the diagram is visible after k steps
+    const s = this.steps;
+    if (!s.length || k >= s.length) return this.H;
+    if (k === 0) return s[0].top - 1;
+    return Math.max(s[k - 1].bottom + 1, s[k].top - 1);
+  }
+
+  clipRect(x, y, w, h) {
+    const cp = document.createElementNS(SVGNS, 'clipPath');
+    cp.id = `anim-clip-${++this.clipId}`;
+    cp.setAttribute('clipPathUnits', 'userSpaceOnUse');
+    const r = document.createElementNS(SVGNS, 'rect');
+    Object.entries({ x, y, width: w, height: h }).forEach(([a, v]) => r.setAttribute(a, v));
+    cp.appendChild(r);
+    this.defs.appendChild(cp);
+    return r;
+  }
+
+  sweep(msg) {   // draw the arrow from sender to receiver
+    const b = msg.getBBox();
+    const line = msg.querySelector('line'), head = msg.querySelector('polygon');
+    let rightward = true;
+    if (line && head) {
+      const hb = head.getBBox();
+      rightward = hb.x + hb.width / 2 >= (+line.getAttribute('x1') + +line.getAttribute('x2')) / 2;
+    }
+    const r = this.clipRect(b.x - 2, b.y - 2, 0, b.height + 4);
+    msg.setAttribute('clip-path', `url(#${r.parentNode.id})`);
+    const full = b.width + 4;
+    tween(550, e => {
+      r.setAttribute('width', full * e);
+      if (!rightward) r.setAttribute('x', b.x - 2 + full * (1 - e));
+    }, () => { msg.removeAttribute('clip-path'); r.parentNode.remove(); });
+  }
+
+  setReveal(y) { this.shownY = y; this.reveal.setAttribute('height', y + 10); }
+
+  go(k, animate) {
+    k = Math.max(0, Math.min(this.steps.length, k));
+    const from = this.shownY, to = this.revealAt(k);
+    if (animate && k === this.step + 1) {
+      this.steps[k - 1].units.filter(u => u.message).forEach(u => this.sweep(u.els[0]));
+      tween(350, e => this.setReveal(from + (to - from) * e));
+    } else {
+      this.setReveal(to);
+    }
+    this.step = k;
+    const n = this.steps.length, done = k === n;
+    $('counter').textContent = done ? `🏁 ${k} / ${n}` : `${k} / ${n}`;
+    $('stage').classList.toggle('done', done);
+    if (done && animate) setTimeout(() => $('finish').scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 400);
+    if (animate) this.scrollTo(to);
+  }
+
+  scrollTo(y) {
+    const stage = $('stage'), box = this.svg.getBoundingClientRect();
+    const px = box.top - stage.getBoundingClientRect().top + stage.scrollTop + y * box.height / this.H;
+    if (px > stage.scrollTop + stage.clientHeight - 40) stage.scrollTo({ top: px - stage.clientHeight / 2, behavior: 'smooth' });
+  }
+}
+
+function tween(ms, fn, done) {
+  const t0 = performance.now();
+  const frame = now => {
+    const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3);
+    fn(e);
+    if (p < 1) requestAnimationFrame(frame); else done && done();
+  };
+  requestAnimationFrame(frame);
+}
+
+// ---- input -----------------------------------------------------------------------------------
+$('stage').addEventListener('click', () => diagram?.go(diagram.step + 1, true));
+document.addEventListener('keydown', e => {
+  if (!diagram || e.target.tagName === 'BUTTON' && e.key === 'Enter') return;
+  if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); diagram.go(diagram.step + 1, true); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); diagram.go(diagram.step - 1, false); }
+  else if (['Home', 'r', 'R'].includes(e.key)) diagram.go(0, false);
+  else if (e.key === 'End') diagram.go(diagram.steps.length, false);
+});
+$('theme').addEventListener('click', () => {
+  const next = { auto: 'light', light: 'dark', dark: 'auto' }[themeMode()];
+  if (next === 'auto') localStorage.removeItem('theme'); else localStorage.setItem('theme', next);
+  applyTheme();
+});
+applyTheme();
+addEventListener('hashchange', () => files.includes(fromHash()) && show(fromHash()));
+
+(async () => {
+  try {
+    files = await listDiagrams();
+  } catch (e) {
+    $('msg').textContent = `Could not list the diagrams: ${e.message}`;
+    return;
+  }
+  buildNav();
+  const start = files.includes(fromHash()) ? fromHash() : files[0];
+  history.replaceState(null, '', hashOf(start));
+  show(start);
+})();
+</script>
+</body>
+</html>

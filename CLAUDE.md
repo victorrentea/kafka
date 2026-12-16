@@ -78,7 +78,6 @@ Consumer group ID defaults to `app` (configured in `application.yaml`); `applica
 - `kafka-intro/src/main/resources/application.yaml` — Main config (Kafka bootstrap, H2 TCP at :9099 started by `StartDB`, consumer concurrency=2)
 - `kafka-intro/src/test/resources/application-test.properties` — Test overrides (P6Spy SQL logging, scheduled jobs disabled, `auto-offset-reset=earliest`)
 
-## Animated diagrams (patterns/animate)
+## Animated diagrams (patterns/index.html)
 
-`python3 patterns/animate/build.py` renders every `patterns/**/*.puml` with PlantUML (`$PLANTUML`, default `plantuml`) into `site/` (gitignored): one HTML page per diagram that reveals it top-down, one click per arrow/note/divider, using `data-source-line`/`class="message"` from PlantUML's SVG (needs a recent PlantUML). A comment line `'&` right above an arrow shows it in the same click as the previous one. The player is `patterns/animate/player.html`; `.github/workflows/patterns.yml` rebuilds and deploys `site/` to GitHub Pages on every push touching `patterns/`. The `.githooks/pre-push` hook runs the same build locally and blocks the push if a diagram fails to render (enable per clone: `git config core.hooksPath .githooks`).
-
+`patterns/index.html` is a static page, no build: it lists the `.puml` files next to it via the GitHub API, renders the chosen one to SVG on the public PlantUML server (plantuml.com, falling back to kroki.io), then reveals it top-down, one click per arrow/note/divider, using `data-source-line`/`class="message"` from PlantUML's SVG. A comment line `'&` right above an arrow shows it in the same click as the previous one. GitHub Pages serves the repo from `main` as-is (`.nojekyll`), at `https://victorrentea.github.io/kafka/patterns/`.

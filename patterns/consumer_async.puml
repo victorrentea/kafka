@@ -2,17 +2,17 @@
 hide footbox
 participant Broker
 participant Consumer
-box "Thread Pool"
-participant Thread1
-participant Thread2
-end box
 
 Broker->Consumer++: M1
 Consumer->Thread1++: process(M1)
 Broker<-Consumer--:Ack M1
+hnote over Thread1,Thread2 #FFAAAA: problems?
 
 Broker->Consumer++: M2
 Consumer->Thread2++: process(M2)
 Broker<-Consumer--:Ack M2
-hnote over Thread1,Thread2 #FFAAAA: thoughts?
+box "Thread Pool"
+participant Thread1
+participant Thread2
+end box
 @enduml
