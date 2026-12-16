@@ -415,6 +415,14 @@ class Diagram {
         .sort((a, b2) => arrowY(b2) - arrowY(a))[0];
       const uid = h.dataset.entityUid;
       const els = [h, ...this.root.querySelectorAll(`g.participant-lifeline[data-entity-uid="${uid}"]`)];
+      // a box (participant group) around it comes in with it: its rect and its title, drawn before everything
+      const cx = b.x + b.width / 2;
+      for (const r of kids.filter(k => k.tagName === 'rect')) {
+        const x = +r.getAttribute('x'), y = +r.getAttribute('y'), w = +r.getAttribute('width');
+        if (cx < x || cx > x + w) continue;
+        els.push(r, ...kids.filter(k => k.tagName === 'text' && +k.getAttribute('x') >= x && +k.getAttribute('x') <= x + w
+                                         && +k.getAttribute('y') >= y && +k.getAttribute('y') <= y + 20));
+      }
       if (starter) this.activations.push({ els, starter });
     }
     for (const a of this.activations) a.els ??= [a.el];

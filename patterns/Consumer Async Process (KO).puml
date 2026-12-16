@@ -6,9 +6,10 @@ participant Consumer
 Broker->Consumer++: M1
 Consumer->Thread1++: process(M1)
 Broker<-Consumer--:Ack M1
-hnote over Thread1,Thread2 #FFAAAA: problems?
+hnote over Consumer,Thread1 #FFAAAA: problems?
 
 Broker->Consumer++: M2
+create Thread2
 Consumer->Thread2++: process(M2)
 Broker<-Consumer--:Ack M2
 box "Thread Pool"
