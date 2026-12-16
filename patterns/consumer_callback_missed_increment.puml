@@ -8,12 +8,13 @@ hnote over Producer,DB #orange: Rule#42: Grant 1€ bonus for any recharge of �
 
 hnote over DB: credit:0€
 -> Producer++: <font color=green>add(5€)
-Broker<-Producer--: <font color=green>CreditAdded {id} #1
+Broker<-Producer--: <font color=green>CreditAdded {id} ✉️#1
 
 'later
 ->Producer++:<font color=blue>add(7€)
-Broker<-Producer--: <font color=blue>CreditAdded {id} #2
-Broker->Consumer++: <font color=green>#1
+Broker<-Producer--: <font color=blue>CreditAdded {id} ✉️#2
+
+Broker->Consumer++: <font color=green>✉️#1
 
 Consumer->Producer++: <font color=green>GET credit/{id}
 
@@ -21,16 +22,22 @@ Consumer->Producer++: <font color=green>GET credit/{id}
 Consumer<--Producer--: <font color=blue>12€
 Consumer->DB: <font color=blue>12€
 hnote over DB: credit:12€
+
+'last
 Broker<-Consumer: <back:orange>BonusGranted {+1€}</back>
 Consumer--
 
-'later
-Broker->Consumer++: <font color=blue>#2
+'last
+Broker->Consumer++: <font color=blue>✉️#2
+
+'last
 Consumer->Producer++: <font color=blue>GET credit/{id}
+
+'last
 Consumer<--Producer--: <font color=blue>12€
 Consumer--
 
-'later
+'last
 hnote over Producer,DB #orange: Lost Update => Rule#42: broken
 
 @enduml
