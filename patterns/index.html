@@ -402,7 +402,7 @@ class Diagram {
     }
     this.step = k;
     const n = this.steps.length, done = k === n;
-    $('counter').textContent = done ? `🏁 ${k} / ${n}` : `${k} / ${n}`;
+    $('counter').textContent = done ? `🏁 Step ${k} / ${n}` : `Step ${k} / ${n}`;
     $('stage').classList.remove('done');
     setTimeout(() => {
       if (play !== this.playId || !done) return;
