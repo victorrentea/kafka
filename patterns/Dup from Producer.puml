@@ -5,7 +5,7 @@ participant Broker as B
 
 P->B: M
 B->: M
-hnote over P: timeout
+hnote over P: Timeout before\nreceiving a Broker ACK
 P->B: M
 hnote over B: dup discarded
 B-->P: Ack M
