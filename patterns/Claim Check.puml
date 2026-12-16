@@ -1,0 +1,35 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant Producer
+database "DB / S3" as Storage
+queue Broker
+participant Consumer
+
+Producer->Broker: <font color=red>CustomerUpdated {…, scan.pdf: 20 MB}
+hnote over Broker #pink: ❌ too large: Kafka rejects > 1 MB by default,\nand every consumer drags it along
+
+Producer->Broker: <font color=red>CustomerUpdated {…, cnp, iban, medical record}
+hnote over Broker #pink: ❌ sensitive: kept in the topic for days, readable by\nevery consumer group, logged on errors (GDPR)
+
+'later
+== ✅ Claim Check 🏷️ ==
+Producer->Producer: id = uuid()
+
+'later
+Producer->Storage: store payload under {id}
+
+'later
+Producer->Broker: <font color=green>CustomerUpdated {customerId, payloadId}
+Broker->Consumer: <font color=green>{customerId, payloadId}
+
+'later
+Consumer->Producer++: (a) GET /payload/{id}\nAuthorization: … ⇒ only who's allowed
+Producer->Storage: read {id}
+Producer-->Consumer--: payload
+
+'later
+Consumer->Storage: (b) or: read the file {id} directly\n(network drive / S3)
+
+'last
+hnote over Producer,Consumer #orange: 🤔 When to delete the payload? ⇒ expiration (TTL)
+@enduml
