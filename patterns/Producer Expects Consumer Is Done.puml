@@ -1,0 +1,20 @@
+@startuml
+hide footbox
+participant P
+participant "?" as Q
+participant B
+participant C
+
+P->B: M ✉️
+B->C++: M ✉️
+
+hnote over Q: ⏱️ after a while
+Q->C: <font color=red>GET M</font>\nexpecting it's done
+
+hnote over C #FFAAAA: ❌ M still\nin progress
+
+'later
+== ✅ Fix: chain an event back from C ==
+Q<-C--: DoneEvent ✉️
+Q->C: <font color=green>GET M
+@enduml
