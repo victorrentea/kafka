@@ -147,8 +147,8 @@ async function renderSvg(puml) {
 
 // ---- navigation ------------------------------------------------------------------------------
 let files = [], current = null, diagram = null;
-// file names say (OK) / (KO); shown as ✅ / ❌
-const display = name => name.slice(name.lastIndexOf('/') + 1).replace(/\(OK\)/g, '✅').replace(/\(KO\)/g, '❌');
+// file names say (OK) / (KO); shown as ✅ / ⚔️ (a race)
+const display = name => name.slice(name.lastIndexOf('/') + 1).replace(/\(OK\)/g, '✅').replace(/\(KO\)/g, '⚔️');
 const hashOf = name => '#' + name.split('/').map(encodeURIComponent).join('/');
 const fromHash = () => decodeURIComponent(location.hash.slice(1));
 
