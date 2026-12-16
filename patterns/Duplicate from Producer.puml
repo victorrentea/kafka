@@ -1,5 +1,4 @@
 @startuml
-title Duplicates by Producer
 hide footbox
 
 P->B: M
