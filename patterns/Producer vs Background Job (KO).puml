@@ -1,4 +1,5 @@
 @startuml
+hide footbox
 skinparam sequenceMessageAlign reverseDirection
 == intended ==
 UI -> SK++: POST command
@@ -26,7 +27,7 @@ A->A.bkg.thread++: POST background work
 A.bkg.thread->cmd.topic: E2
 
 'last
-A-->A.bkg.thread: ✅ block for
+A-->A.bkg.thread: (incorrectly) block for
 A.bkg.thread--
 
 A -->SK: 202 Accepted <font color=red>but \nactually DONE sync

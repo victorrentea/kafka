@@ -9,12 +9,15 @@ P->B: M ✉️
 B->C++: M ✉️
 
 hnote over Q: ⏱️ after a while
-Q->C: <font color=red>GET M</font>\nexpecting it's done
+Q->C++: <font color=red>GET M</font>\nexpecting it's done
 
 hnote over C #FFAAAA: ❌ M still\nin progress
+C--
 
-'later
-== ✅ Fix: chain an event back from Consumer ==
+== ✅ Fix: chain events ==
+
 Q<-C--: DoneEvent ✉️
-Q->C: <font color=green>GET M
+Q++
+Q->C++: <font color=green>GET M
+C--
 @enduml
