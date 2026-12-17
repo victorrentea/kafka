@@ -11,20 +11,17 @@ hnote over Broker #pink: ❌ sensitive: remains in this topic\nfor every consume
 'later
 == Claim Check Pattern for Privacy ==
 activate Producer
-Producer->Producer: uuid = new()
+Producer->DB: UPDATE customer by {customerUuid}
 
 'later
-Producer->DB: store payload under {uuid}
-
-'later
-Producer->Broker: <font color=green>CustomerUpdated {customerId, uuid}
+Producer->Broker: <font color=green>CustomerUpdated {customerUuid}
 deactivate Producer
-Broker->Consumer: <font color=green>{customerId, uuid}
+Broker->Consumer: <font color=green>{customerUuid}
 
 'later
-Consumer->Producer++: GET /payload/{uuid}\nAuthorization: Bearer …
+Consumer->Producer++: GET /customer/{customerUuid}\nAuthorization: Bearer …
 Producer->Producer: check authorization
-Producer->DB: select {uuid}
-Producer-->Consumer--: payload
+Producer->DB: SELECT customer by {customerUuid}
+Producer-->Consumer--: customer data
 
 @enduml
