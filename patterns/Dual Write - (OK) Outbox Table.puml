@@ -1,0 +1,40 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant "SimActiveApi" as Api
+database DB
+participant "Poller\nInstance 1" as P1
+participant "Poller\nInstance 2" as P2
+queue "Broker\nor API" as B
+
+[-> Api: PUT /sim/7/active
+activate Api
+group transaction
+Api->DB: UPDATE SIM SET active=true WHERE id=7
+Api->DB: INSERT INTO OUTBOX (message:M1, status:PENDING, <back:yellow>ik:uuid()</back>)
+end
+deactivate Api
+hnote over DB: M1 PENDING
+
+== @Scheduled every 500 ms (🤔 adds latency) ==
+activate P1 #lightgreen
+P1->DB: <font color=green>SELECT … WHERE status='PENDING' LIMIT 50\n<font color=green>FOR UPDATE SKIP LOCKED
+DB-->P1: <font color=green>M1 <&lock-locked>
+P2->DB: <font color=blue>SELECT … FOR UPDATE SKIP LOCKED
+DB-->P2: <font color=blue>nothing (M1 is locked)
+P1->DB: <font color=green>UPDATE SET status=RUNNING, running_since=now(), COMMIT <&lock-unlocked>
+hnote over DB: M1 RUNNING since 10:00
+
+alt send OK
+  P1->B: M1 + Idempotency-Key: <back:yellow>ik</back>
+  P1->DB: <font color=green>DELETE M1 FROM OUTBOX
+else send fails
+  P1->x B: M1
+  hnote over DB #pink: M1 stays RUNNING
+end
+deactivate P1
+
+== @Scheduled every 60 s: watchdog ==
+P2->DB: UPDATE OUTBOX SET status=PENDING\nWHERE status=RUNNING AND running_since < now()-5min
+hnote over DB: M1 PENDING ⇒ sent again at the next poll
+hnote over B #yellow: may get M1 twice ⇒ dedup by <back:yellow>ik</back>
+@enduml
