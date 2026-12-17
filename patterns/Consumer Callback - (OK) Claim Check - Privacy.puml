@@ -20,7 +20,7 @@ Broker->Consumer: <font color=green>{customerUuid}
 
 'later
 Consumer->Producer++: GET /customer/{customerUuid}\nAuthorization: Bearer …
-Producer->Producer: check authorization
+Producer->Producer: <back:yellow>check authorization</back>
 Producer->DB: SELECT customer by {customerUuid}
 Producer-->Consumer--: customer data
 
