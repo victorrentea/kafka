@@ -22,6 +22,4 @@ Broker->Consumer: <font color=green>{customerId, uuid}
 'later
 Consumer->S3: download {uuid}, directly
 
-'last
-hnote over Producer,Consumer #orange: When to delete the file? ⇒ expiration (S3 lifecycle rule)
 @enduml

@@ -24,6 +24,4 @@ Consumer->Producer++: GET /payload/{uuid}\nAuthorization: … ⇒ only who's all
 Producer->DB: select {uuid}
 Producer-->Consumer--: payload
 
-'last
-hnote over Producer,Consumer #orange: When to delete the payload? ⇒ expiration (TTL)
 @enduml
