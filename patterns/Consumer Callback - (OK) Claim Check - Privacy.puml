@@ -1,0 +1,29 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant Producer
+queue Broker
+participant Consumer
+database DB order -3
+
+Producer->Broker: <font color=red>CustomerUpdated {…, cnp, iban, medical record}
+hnote over Producer,Broker #pink: ❌ sensitive: stays in this topic for every consumer group
+
+'later
+== Claim Check Pattern ==
+Producer->Producer: uuid = new()
+
+'later
+Producer->DB: store payload under {uuid}
+
+'later
+Producer->Broker: <font color=green>CustomerUpdated {customerId, uuid}
+Broker->Consumer: <font color=green>{customerId, uuid}
+
+'later
+Consumer->Producer++: GET /payload/{uuid}\nAuthorization: … ⇒ only who's allowed
+Producer->DB: select {uuid}
+Producer-->Consumer--: payload
+
+'last
+hnote over Producer,Consumer #orange: When to delete the payload? ⇒ expiration (TTL)
+@enduml

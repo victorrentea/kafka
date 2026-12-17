@@ -1,0 +1,27 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant Producer
+queue Broker
+participant Consumer
+database S3 order -3
+
+Producer->Broker: <font color=red>CustomerUpdated {…, scan.pdf: 20 MB}
+hnote over Producer,Broker #pink: ❌ too large: Kafka rejects > 1 MB by default
+
+'later
+== Claim Check Pattern ==
+Producer->Producer: uuid = new()
+
+'later
+Producer->S3: upload scan.pdf as {uuid}
+
+'later
+Producer->Broker: <font color=green>CustomerUpdated {customerId, uuid}
+Broker->Consumer: <font color=green>{customerId, uuid}
+
+'later
+Consumer->S3: download {uuid}, directly
+
+'last
+hnote over Producer,Consumer #orange: When to delete the file? ⇒ expiration (S3 lifecycle rule)
+@enduml
