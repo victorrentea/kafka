@@ -6,7 +6,7 @@ participant Consumer
 database S3 order -3
 
 Producer->Broker: <font color=red>CustomerUpdated {…, scan.pdf: 20 MB}
-hnote over Producer,Broker #pink: ❌ too large: Kafka rejects > 1 MB by default
+hnote over Broker #pink: ❌ too large: Kafka rejects > 1 MB by default
 
 'later
 == Claim Check Pattern ==

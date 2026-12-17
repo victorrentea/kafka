@@ -6,7 +6,7 @@ participant Consumer
 database DB order -3
 
 Producer->Broker: <font color=red>CustomerUpdated {…, cnp, iban, medical record}
-hnote over Producer,Broker #pink: ❌ sensitive: remains in this topic\nfor every consumer group
+hnote over Broker #pink: ❌ sensitive: remains in this topic\nfor every consumer group
 
 'later
 == Claim Check Pattern ==
