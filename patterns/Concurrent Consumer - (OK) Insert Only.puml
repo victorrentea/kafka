@@ -1,0 +1,21 @@
+@startuml
+hide footbox
+skinparam sequenceMessageAlign direction
+entity CreditAdded as Broker
+participant "Consumer\nThread 1" as Consumer1
+participant "Consumer\nThread 2" as Consumer2
+database DB order 9
+participant "Balance\nQuery" as Reader order 10
+
+hnote over DB: CREDIT_ADDITIONS\n(empty)
+Broker->Consumer1++ #lightgreen: {simId:7, amount:+5€}
+Broker->Consumer2++ #lightblue: {simId:7, amount:+3€}
+Consumer1-[#green]>DB: <font color=green>INSERT (sim:7, +5€)
+Consumer1--
+Consumer2-[#blue]>DB: <font color=blue>INSERT (sim:7, +3€)
+Consumer2--
+hnote over DB: sim:7, +5€\nsim:7, +3€
+hnote over Consumer1, Consumer2: blind inserts:\nno read, no lock, no conflict
+DB<-Reader: SELECT SUM(amount)\nFROM CREDIT_ADDITIONS\nWHERE sim=7
+DB-->Reader: 8€ ✅
+@enduml
