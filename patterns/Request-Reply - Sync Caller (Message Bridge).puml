@@ -1,0 +1,28 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant "Client\n(HTTP / gRPC)" as Client
+participant "Our App\ninstance #1" as A1
+participant "Our App\ninstance #2" as A2
+participant Broker
+participant "Worker\nSystem" as W
+
+Client->A1++: request
+A1->A1: correlationId = 42\nremember 42 → this waiting call (in memory)
+A1->Broker: <font color=blue>Request {correlationId:42}
+hnote over A1: the thread waits, with a timeout\n(virtual thread: ~1 KB)
+
+Broker->W++: <font color=blue>Request {correlationId:42}
+hnote over W: ⏱️ minutes
+W->Broker--: <font color=green>Reply {correlationId:42}
+
+hnote over Broker: each instance subscribes with its own\nconsumer group (app-<uuid>) ⇒ all get a copy
+Broker->A2: <font color=green>Reply {correlationId:42}
+'&
+Broker->A1: <font color=green>Reply {correlationId:42}
+hnote over A2: 42? not mine ⇒ ignore
+A1->A1: 42 is mine ⇒ wake up the waiting call
+Client<--A1--: response
+
+'last
+hnote over Client,W #orange: Message Bridge: a synchronous caller in front, messaging behind. The reply must reach the very instance\nholding the open call: all instances get it, only the one that sent 42 answers. Too slow ⇒ timeout, kaboom.
+@enduml
