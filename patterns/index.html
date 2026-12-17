@@ -90,39 +90,16 @@
 <main id="stage"><div id="board"><div id="finish" title="The end">🏁</div></div><div id="msg">Loading…</div></main>
 <footer>click · wheel ↓ · → · space · page-down: next step &nbsp;|&nbsp; wheel ↑ · ← · page-up: back &nbsp;|&nbsp; R / Home: restart &nbsp;|&nbsp; End: show all</footer>
 </div>
+<script src="diagrams.js"></script>
 <script>
 const SVGNS = 'http://www.w3.org/2000/svg';
 const ZOOM = 1.4;
 const $ = id => document.getElementById(id);
 
-// ---- where the .puml files are ------------------------------------------------------------
-// On GitHub Pages (https://<owner>.github.io/<repo>/patterns/) the repo is derived from the URL.
-const REPO = location.hostname.endsWith('.github.io')
-  ? `${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}`
-  : 'victorrentea/kafka';
-const BRANCH = 'main';
-const DIR = 'patterns/';
-
-async function listDiagrams() {
-  const toFiles = paths => paths
-    .filter(p => p.startsWith(DIR) && p.endsWith('.puml'))
-    .map(p => p.slice(DIR.length, -'.puml'.length))
-    .sort(byName);
-  try {   // GitHub API, revalidated on every load: a 304 (unchanged) doesn't count against its 60 calls/hour per IP
-    const r = await fetch(`https://api.github.com/repos/${REPO}/git/trees/${BRANCH}?recursive=1`, { cache: 'no-cache' });
-    if (!r.ok) throw new Error(`GitHub API: ${r.status}`);
-    const files = toFiles((await r.json()).tree.map(t => t.path));
-    localStorage.setItem('pumlsFromGitHub', JSON.stringify(files));
-    return files;
-  } catch (e) {
-    // out of GitHub calls (many reloads): the last list GitHub gave beats jsDelivr's, which can be hours old
-    const last = JSON.parse(localStorage.getItem('pumlsFromGitHub') || 'null');
-    if (last) return last;
-    const r = await fetch(`https://data.jsdelivr.com/v1/packages/gh/${REPO}@${BRANCH}?structure=flat`);
-    if (!r.ok) throw new Error(`jsDelivr: ${r.status}`);
-    return toFiles((await r.json()).files.map(f => f.name.slice(1)));
-  }
-}
+// ---- where the diagrams come from ------------------------------------------------------------
+// diagrams.js (written by the git pre-commit hook, .githooks/) holds every .puml with its SVG, rendered by
+// the local PlantUML: no network needed, works even opened as file://.
+const listDiagrams = async () => Object.keys(window.DIAGRAMS || {}).sort(byName);
 const byName = (a, b) => (a.includes('/') - b.includes('/')) || a.localeCompare(b);
 
 // 'hide footbox' is implied (unless the file says 'show footbox'); added at the end, so line numbers stay put
@@ -199,14 +176,18 @@ async function show(name) {
   $('msg').hidden = false;
   diagram = null;
   try {
-    const r = await fetch(name.split('/').map(encodeURIComponent).join('/') + '.puml', { cache: 'no-cache' });
-    if (!r.ok) {   // renamed or deleted since the list was cached: refresh the list
-      listDiagrams().then(f => { files = f; buildNav(); }, () => {});
-      throw new Error(`${name}.puml not found (renamed or deleted?)`);
+    let { puml, svg: svgText } = window.DIAGRAMS?.[name] || {};
+    // served next to the .puml files (not file://): a source edited since the last commit is rendered fresh,
+    // online; offline, the committed version is shown
+    if (location.protocol !== 'file:') {
+      const r = await fetch(name.split('/').map(encodeURIComponent).join('/') + '.puml', { cache: 'no-cache' }).catch(() => null);
+      const live = r?.ok ? await r.text() : null;
+      if (live && live !== puml) {
+        try { svgText = await renderSvg(withDefaults(live)); puml = live; } catch (e) { if (!puml) throw e; }
+      }
     }
-    const puml = await r.text();
-    if (!files.includes(name)) { files = [...files, name].sort(byName); buildNav(); }   // here, not pushed yet
-    const svgText = await renderSvg(withDefaults(puml));
+    if (!puml) throw new Error(`${name}.puml not found (renamed or deleted?)`);
+    if (!files.includes(name)) { files = [...files, name].sort(byName); buildNav(); }   // new, not committed yet
     if (current !== name) return;   // user moved on meanwhile
     $('msg').hidden = true;
     $('board').insertAdjacentHTML('afterbegin', svgText.replace(/^<\?xml[^>]*>/, ''));
