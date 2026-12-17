@@ -217,7 +217,9 @@ async function show(name) {
     fixEmojis($('stage').querySelector('svg'));
     diagram = new Diagram($('stage').querySelector('svg'), puml);
     const pos = JSON.parse(sessionStorage.getItem('pos') || 'null');   // a refresh resumes at the same step
-    diagram.go(!animating() ? diagram.steps.length : pos?.name === name ? pos.step : 0, false);
+    const k = !animating() ? diagram.steps.length : pos?.name === name ? pos.step : 0;
+    if (animating() && k <= diagram.minStep && diagram.minStep) diagram.go(1, true);   // the first step plays by itself
+    else diagram.go(k, false);
   } catch (e) {
     $('msg').textContent = `Could not load ${name}: ${e.message}`;
   }
@@ -428,6 +430,7 @@ class Diagram {
     }
     for (const a of this.activations) a.els ??= [a.el];
     this.units = drawn;
+    this.minStep = this.initial.length || !this.steps.length ? 0 : 1;   // never an empty diagram: then step 1 is the start
   }
 
   clipPathEl() {
@@ -463,9 +466,15 @@ class Diagram {
     }, () => { msg.removeAttribute('clip-path'); cp.remove(); });
   }
 
+  restart() {   // back to the start; a diagram that would start empty plays its first step
+    if (!this.minStep) return this.go(0, false);
+    this.step = 0;
+    this.go(1, true);
+  }
+
   // a click reveals one step; its arrows/notes then play one after the other, in diagram order
   go(k, animate) {
-    k = Math.max(0, Math.min(this.steps.length, k));
+    k = Math.max(this.minStep, Math.min(this.steps.length, k));
     const play = this.playId = (this.playId || 0) + 1;
     this.svg.querySelectorAll('g.message[clip-path]').forEach(m => m.removeAttribute('clip-path'));   // cut running sweeps
     this.defs.querySelectorAll('clipPath.sweep').forEach(c => c.remove());
@@ -555,7 +564,7 @@ document.addEventListener('keydown', e => {
   if (!diagram || !animating() || e.target.tagName === 'BUTTON' && e.key === 'Enter') return;
   if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); diagram.go(diagram.step + 1, true); }
   else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); diagram.go(diagram.step - 1, false); }
-  else if (['Home', 'r', 'R'].includes(e.key)) diagram.go(0, false);
+  else if (['Home', 'r', 'R'].includes(e.key)) diagram.restart();
   else if (e.key === 'End') diagram.go(diagram.steps.length, false);
 });
 $('theme').addEventListener('click', () => {
@@ -568,7 +577,7 @@ $('solutions').checked = localStorage.getItem('showSolutions') !== '0';   // bot
 $('animate').checked = localStorage.getItem('animate') !== '0';
 $('animate').addEventListener('change', () => {
   localStorage.setItem('animate', animating() ? '1' : '0');
-  diagram?.go(animating() ? 0 : diagram.steps.length, false);
+  if (diagram) animating() ? diagram.restart() : diagram.go(diagram.steps.length, false);
 });
 $('solutions').addEventListener('change', () => {
   localStorage.setItem('showSolutions', $('solutions').checked ? '1' : '0');
