@@ -5,7 +5,7 @@ participant Broker
 participant Consumer
 database S3 order -3
 
-Producer->Broker: <font color=red>CustomerUpdated {…, scan.pdf: 20 MB}
+Producer->Broker: <font color=red>DocumentScanned {…, scan.pdf: 20 MB}
 hnote over Broker #pink: ❌ too large\neg. Kafka rejects > 1 MB by default
 
 'later
@@ -16,10 +16,13 @@ Producer->Producer: uuid = new()
 Producer->S3: upload scan.pdf as {uuid}
 
 'later
-Producer->Broker: <font color=green>CustomerUpdated {customerId, uuid}
+Producer->Broker: <font color=green>DocumentScanned {customerId, uuid}
 Broker->Consumer: <font color=green>{customerId, uuid}
 
 'later
 Consumer->S3: download {uuid}, directly
+
+'last
+hnote over S3,Producer: 🤔 When to delete the payload?
 
 @enduml
