@@ -9,7 +9,7 @@ Producer->Broker: <font color=red>CustomerUpdated {…, ssn, iban, medical recor
 hnote over Broker #pink: ❌ sensitive: remains in this topic\nfor every consumer group
 
 'later
-== Claim Check Pattern ==
+== Claim Check Pattern for Privacy ==
 activate Producer
 Producer->Producer: uuid = new()
 

@@ -9,7 +9,7 @@ Producer->Broker: <font color=red>DocumentScanned {…, scan.pdf: 20 MB}
 hnote over Broker #pink: ❌ too large\neg. Kafka rejects > 1 MB by default
 
 'later
-== Claim Check Pattern ==
+== Claim Check Pattern for Size ==
 Producer->Producer: uuid = new()
 
 'later
