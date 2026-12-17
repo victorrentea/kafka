@@ -1,0 +1,40 @@
+@startuml
+skinparam sequenceMessageAlign direction
+box "Java app (one process)" #F5F5F5
+participant "SimActiveApi" as Api
+participant "DebeziumEngine\n(embedded)" as Dbz
+end box
+database "DB\n(Postgres)" as DB
+queue "Broker\nor API" as B
+
+[-> Api: PUT /sim/7/active
+activate Api
+group#DarkOrange transaction
+Api->DB: UPDATE SIM SET active=true WHERE id=7
+Api->DB: INSERT INTO OUTBOX (message:M1, <back:yellow>ik:uuid()</back>)
+end
+deactivate Api
+hnote over DB: COMMIT ⇒ both changes\nappended to the transaction log (WAL)
+
+== continuously, no polling: a thread in your app tails the WAL like a DB replica ==
+activate Dbz #lightgreen
+DB->Dbz: <font color=green>logical replication slot streams the committed change\n<font color=green>OUTBOX insert M1 @ LSN 1234
+Dbz->Dbz: <font color=green>your callback:\n<font color=green>handleBatch(records, committer)
+Dbz->B: <font color=green>M1 + <back:yellow>ik</back>\n<font color=green>(you send it: Kafka, RabbitMQ, REST…)
+Dbz->DB: <font color=green>committer.markProcessed(M1)\n<font color=green>⇒ store offset LSN 1234 (JdbcOffsetBackingStore table)
+deactivate Dbz
+
+alt 💥 app crashes after sending M1, before storing the offset
+  Dbz->DB: on restart: stream from the last stored LSN
+  DB->Dbz: OUTBOX insert M1 @ LSN 1234 (again)
+  Dbz->B: M1
+  hnote over B #yellow: may get M1 twice ⇒ dedup by <back:yellow>ik</back>
+end
+
+note across
+<b>vs Debezium in Kafka Connect</b>: no Kafka Connect cluster to run - just a library (debezium-embedded) in your app;
+the target is anything your code can call, not only Kafka; offsets in a file or in a table of your own DB
+<b>Price</b>: a replication slot serves one reader ⇒ with N instances of the app, only one may run the engine (leader election, e.g. ShedLock)
+your code does what Kafka Connect did: error handling, retries, metrics; app down ⇒ nothing is sent and the WAL piles up on disk
+end note
+@enduml
