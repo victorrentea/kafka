@@ -23,11 +23,11 @@ hnote over API #lightblue: 1s
 P2<[#blue]--API
 deactivate API
 hnote over API #lightgreen: 3s
-P2-[#blue]>B: <font color=blue>M2
+P2-[#blue]>B: <font color=blue>Message2 (simId:7)
 deactivate P2
 P1<[#green]--API
 deactivate API
-P1-[#green]>B: <font color=green>M1
+P1-[#green]>B: <font color=green>Message1 (simId:7)
 deactivate P1
 @enduml
 ? receivedAt vs observedAt
