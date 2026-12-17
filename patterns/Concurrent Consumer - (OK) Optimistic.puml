@@ -17,12 +17,10 @@ hnote over DB: credit:5€, <back:yellow>v:2</back>
 Consumer2-[#blue]>DB: <font color=blue>0+3€, <back:yellow>v:1</back>
 hnote over DB: no_rows = UPDATE SIM SET credit=3, <back:yellow>v=2</back>\n        WHERE id=7 AND <back:yellow>v=1</back>\nno_rows == 0 ⇒ <font color=red>throw
 Consumer2<-[#red]-DB: <font color=red>Optimistic Locking Error
-Consumer2--
-
-== Retry ==
-Broker->Consumer2++ #lightblue: {simId:7, amount:+3€}
+group retry
 Consumer2<[#blue]-DB: <font color=blue>5€, <back:yellow>v:2</back>
 Consumer2-[#blue]>DB: <font color=blue>5+3€, <back:yellow>v:2</back>
+end
 Consumer2--
 hnote over DB: credit:8€ ✅, <back:yellow>v:3</back>
 @enduml
