@@ -1,0 +1,26 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant "Our\nSystem" as A
+database "Our DB" as DB
+participant Broker
+participant "Processing\nSystem" as P
+
+-> A++: flow starts
+A->A: correlationId = uuid()
+A->DB: park the flow's data, <b>encrypted</b> 🔒\nunder correlationId
+A->Broker: <font color=blue>ProcessFiles {correlationId, files on the share}
+A--
+hnote over A: no thread waits an hour:\nthe flow is parked
+
+Broker->P++: <font color=blue>ProcessFiles {correlationId}
+hnote over P: ⏱️ ~1 hour
+P->Broker--: <font color=green>FilesProcessed {correlationId, result}
+
+Broker->A++: <font color=green>FilesProcessed {correlationId, result}
+A->DB: load data by correlationId
+A->A: <b>decrypt</b> 🔓
+A->A: resume the flow past processing
+A--
+
+hnote over A,P #orange: Too long to wait in a call ⇒ send a command with a correlation ID, park the data (encrypted),\nresume the flow when the reply brings the same correlation ID back
+@enduml
