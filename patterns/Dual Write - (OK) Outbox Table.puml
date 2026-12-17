@@ -17,7 +17,7 @@ hnote over DB: M1 PENDING
 
 == @Scheduled every 500 ms (🤔 adds latency) ==
 activate P1 #lightgreen
-P1->DB: <font color=green>SELECT … WHERE status='PENDING' LIMIT 50\n<font color=green>FOR UPDATE SKIP LOCKED
+P1->DB: <font color=green>SELECT * FROM OUTBOX\n<font color=green>WHERE status='PENDING'\n<font color=green>LIMIT 50\n<font color=green>FOR UPDATE\n<font color=green>SKIP LOCKED
 DB-->P1: <font color=green>M1 <&lock-locked>
 P2->DB: <font color=blue>SELECT … FOR UPDATE SKIP LOCKED
 DB-->P2: <font color=blue>nothing (M1 is locked)
