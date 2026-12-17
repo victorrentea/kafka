@@ -299,6 +299,7 @@ class Diagram {
     this.defs = svg.querySelector('defs') || svg.insertBefore(document.createElementNS(SVGNS, 'defs'), svg.firstChild);
     this.clipId = 0;
     this.build(parseSource(puml));
+    this.pinHeads();
     this.step = 0;
   }
 
@@ -410,10 +411,10 @@ class Diagram {
     // a participant made by `create X` has its head lower down, at the arrow that creates it: head and
     // lifeline show only once that arrow is shown
     const heads = [...this.root.querySelectorAll('g.participant-head')];
-    const headTop = Math.min(...heads.map(h => h.getBBox().y));
+    const rowBottom = Math.min(...heads.map(h => { const b = h.getBBox(); return b.y + b.height; }));
     for (const h of heads) {
       const b = h.getBBox();
-      if (b.y - headTop < 5) continue;
+      if (b.y < rowBottom) continue;   // in the row of heads at the top (a database's is taller)
       const starter = drawn.filter(u => u.message && arrowY(u) <= b.y + b.height)
         .sort((a, b2) => arrowY(b2) - arrowY(a))[0];
       const uid = h.dataset.entityUid;
@@ -464,6 +465,33 @@ class Diagram {
       r.setAttribute('width', full * e);
       if (!rightward) r.setAttribute('x', b.x - 2 + full * (1 - e));
     }, () => { msg.removeAttribute('clip-path'); cp.remove(); });
+  }
+
+  // the participant heads stay pinned at the top while a long diagram scrolls: moved last (painted over
+  // everything) on a band of the diagram's background, and shifted down by how far the diagram scrolled
+  pinHeads() {
+    const heads = [...this.root.querySelectorAll(':scope > g.participant-head')];
+    if (!heads.length) return;
+    const boxes = heads.map(h => h.getBBox()), top = Math.min(...boxes.map(b => b.y));
+    const rowBottom = Math.min(...boxes.map(b => b.y + b.height));
+    const atTop = heads.filter((h, i) => boxes[i].y < rowBottom);   // not those brought in later by `create`
+    const bottom = Math.max(...atTop.map(h => { const b = h.getBBox(); return b.y + b.height; }));
+    this.pin = document.createElementNS(SVGNS, 'g');
+    const band = document.createElementNS(SVGNS, 'rect');
+    Object.entries({ x: 0, y: top - 6, width: this.W, height: bottom - top + 10 }).forEach(([a, v]) => band.setAttribute(a, v));
+    band.style.fill = 'var(--svg-bg)';
+    band.style.opacity = 0;   // only once pinned, else it would hide the PlantUML title
+    this.band = band;
+    this.pin.append(band, ...atTop);
+    this.root.appendChild(this.pin);
+    this.pinTop = top - 6;
+  }
+  repin() {
+    if (!this.pin) return;
+    const box = this.svg.getBoundingClientRect(), scale = box.height / this.H;
+    const dy = Math.max(0, ($('stage').getBoundingClientRect().top - box.top) / scale - this.pinTop);
+    this.pin.setAttribute('transform', `translate(0 ${dy})`);
+    this.band.style.opacity = dy > 0 ? 1 : 0;
   }
 
   restart() {   // back to the start; a diagram that would start empty plays its first step
@@ -549,6 +577,7 @@ let stepBeforeClick;   // a double-click selects a word: take back the step its 
 $('stage').addEventListener('dblclick', () => diagram && animating() && stepBeforeClick != null && diagram.go(stepBeforeClick, false));
 // mouse wheel / trackpad over the diagram: down = next step, up = back (one step per gesture)
 let wheelSum = 0, wheelAt = 0;
+$('stage').addEventListener('scroll', () => diagram?.repin());
 $('stage').addEventListener('wheel', e => {
   if (!diagram || e.ctrlKey || !animating()) return;   // ctrl+wheel = browser zoom
   e.preventDefault();
