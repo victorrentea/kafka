@@ -10,6 +10,7 @@ hnote over Broker #pink: ❌ sensitive: remains in this topic\nfor every consume
 
 'later
 == Claim Check Pattern ==
+activate Producer
 Producer->Producer: uuid = new()
 
 'later
@@ -17,10 +18,12 @@ Producer->DB: store payload under {uuid}
 
 'later
 Producer->Broker: <font color=green>CustomerUpdated {customerId, uuid}
+deactivate Producer
 Broker->Consumer: <font color=green>{customerId, uuid}
 
 'later
-Consumer->Producer++: GET /payload/{uuid}\nAuthorization: … ⇒ only who's allowed
+Consumer->Producer++: GET /payload/{uuid}
+Producer->Producer: checking authorization (ACL)
 Producer->DB: select {uuid}
 Producer-->Consumer--: payload
 
