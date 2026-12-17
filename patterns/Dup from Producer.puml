@@ -12,7 +12,7 @@ hnote over P #pink: Timeout
 P->B++: M
 hnote over B #yellow: dup discarded
 P<--B--: Ack M
-P--
+[<-- P--
 @enduml
 Ideas:
 ? ts
