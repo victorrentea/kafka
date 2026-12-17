@@ -1,5 +1,4 @@
 @startuml
-title Producer Race
 hide footbox
 queue B order 9
 actor U

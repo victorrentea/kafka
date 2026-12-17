@@ -1,5 +1,4 @@
 @startuml
-title Producer Race\nFix: Produce ASAP (before any network call)
 hide footbox
 participant Client
 participant P1

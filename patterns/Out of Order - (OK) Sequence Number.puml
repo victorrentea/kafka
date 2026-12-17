@@ -1,5 +1,4 @@
 @startuml
-title Producer Race\nFix: Sequence Number
 hide footbox
 actor U
 participant P1

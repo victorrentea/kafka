@@ -1,5 +1,4 @@
 @startuml
-title Producer Race\nFix: Send ObservedAt
 hide footbox
 actor Client
 participant P1
