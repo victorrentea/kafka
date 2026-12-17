@@ -199,6 +199,7 @@ async function show(name) {
     const k = !animating() ? diagram.steps.length : pos?.name === name ? pos.step : 0;
     if (animating() && k <= diagram.minStep && diagram.minStep) diagram.go(1, true);   // the first step plays by itself
     else diagram.go(k, false);
+    if (pos?.name === name && pos.scroll) $('stage').scrollTop = pos.scroll;   // ... scrolled where it was
   } catch (e) {
     $('msg').textContent = `Could not load ${name}: ${e.message}`;
   }
@@ -518,7 +519,7 @@ class Diagram {
       }
     }
     this.step = k;
-    sessionStorage.setItem('kafka-patterns.pos', JSON.stringify({ name: current, step: k }));
+    savePos();
     const n = this.steps.length, done = k === n;
     $('counter').textContent = done ? `🏁 Step ${k} / ${n}` : `Step ${k} / ${n}`;
     $('stage').classList.remove('done');
@@ -571,7 +572,10 @@ let stepBeforeClick;   // a double-click selects a word: take back the step its 
 $('stage').addEventListener('dblclick', () => diagram && animating() && stepBeforeClick != null && diagram.go(stepBeforeClick, false));
 // mouse wheel / trackpad over the diagram: down = next step, up = back (one step per gesture)
 let wheelSum = 0, wheelAt = 0;
-$('stage').addEventListener('scroll', () => diagram?.repin());
+$('stage').addEventListener('scroll', () => { diagram?.repin(); savePos(); });
+function savePos() {   // a refresh (same tab) resumes this diagram at the same step and scroll
+  if (diagram) sessionStorage.setItem('kafka-patterns.pos', JSON.stringify({ name: current, step: diagram.step, scroll: $('stage').scrollTop }));
+}
 $('stage').addEventListener('wheel', e => {
   if (!diagram || e.ctrlKey || !animating()) return;   // ctrl+wheel = browser zoom
   e.preventDefault();
