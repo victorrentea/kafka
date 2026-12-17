@@ -2,8 +2,8 @@
 hide footbox
 participant "Load\nBalancer" as LB
 queue B order 9
-participant "Producer 1" as P1
-participant "Producer 2" as P2
+participant "Producer\nInstance 1" as P1
+participant "Producer\nInstance 2" as P2
 
 [-> LB: HTTP Request1\nts: 07:00:00
 '&

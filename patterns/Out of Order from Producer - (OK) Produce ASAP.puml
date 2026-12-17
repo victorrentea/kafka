@@ -1,8 +1,8 @@
 @startuml
 hide footbox
 participant "Load\nBalancer" as LB
-participant "Producer 1" as P1
-participant "Producer 2" as P2
+participant "Producer\nInstance 1" as P1
+participant "Producer\nInstance 2" as P2
 participant "Topic A\nPartition 7" as TA_P7
 participant "Topic B\nPartition 5" as TB_P5 order 10
 
