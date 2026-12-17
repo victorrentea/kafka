@@ -77,7 +77,7 @@
 </head>
 <body>
 <nav id="nav"><div class="head">Messaging patterns
-  <div class="opts"><label><input type="checkbox" id="solutions"> Show solutions ✅</label><button id="theme"></button></div>
+  <div class="opts"><label>Solutions <input type="checkbox" id="solutions"></label><label>Animate <input type="checkbox" id="animate"></label><button id="theme"></button></div>
 </div></nav>
 <div class="col">
 <header>
@@ -156,7 +156,7 @@ const displayHtml = name => display(name).replace(/[&<>]/g, c => ({ '&': '&amp;'
 const hashOf = name => '#' + name.split('/').map(encodeURIComponent).join('/');
 const fromHash = () => decodeURIComponent(location.hash.slice(1));
 
-// solutions = diagrams named "(OK)"; hidden from the list unless "Show solutions" is ticked
+// solutions = diagrams named "(OK)"; hidden from the list unless "Solutions" is ticked
 const isSolution = f => /\(OK\)/.test(f);
 const listed = () => files.filter(f => $('solutions').checked || !isSolution(f) || f === current);
 
@@ -216,7 +216,7 @@ async function show(name) {
     fixEmojis($('stage').querySelector('svg'));
     diagram = new Diagram($('stage').querySelector('svg'), puml);
     const pos = JSON.parse(sessionStorage.getItem('pos') || 'null');   // a refresh resumes at the same step
-    diagram.go(pos?.name === name ? pos.step : 0, false);
+    diagram.go(!animating() ? diagram.steps.length : pos?.name === name ? pos.step : 0, false);
   } catch (e) {
     $('msg').textContent = `Could not load ${name}: ${e.message}`;
   }
@@ -528,18 +528,19 @@ function tween(ms, fn, done) {
 // text in the diagram can be selected (drag) and copied: a click that ends a selection doesn't step
 let downAt = null;
 $('stage').addEventListener('mousedown', e => downAt = [e.clientX, e.clientY]);
+const animating = () => $('animate').checked;   // unticked: the whole diagram, no stepping
 $('stage').addEventListener('click', e => {
   const dragged = downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4;
-  if (dragged || e.detail > 1 || !getSelection().isCollapsed) return;
+  if (dragged || e.detail > 1 || !getSelection().isCollapsed || !animating()) return;
   stepBeforeClick = diagram?.step;
   diagram?.go(diagram.step + 1, true);
 });
 let stepBeforeClick;   // a double-click selects a word: take back the step its first click made
-$('stage').addEventListener('dblclick', () => diagram && stepBeforeClick != null && diagram.go(stepBeforeClick, false));
+$('stage').addEventListener('dblclick', () => diagram && animating() && stepBeforeClick != null && diagram.go(stepBeforeClick, false));
 // mouse wheel / trackpad over the diagram: down = next step, up = back (one step per gesture)
 let wheelSum = 0, wheelAt = 0;
 $('stage').addEventListener('wheel', e => {
-  if (!diagram || e.ctrlKey) return;   // ctrl+wheel = browser zoom
+  if (!diagram || e.ctrlKey || !animating()) return;   // ctrl+wheel = browser zoom
   e.preventDefault();
   const now = performance.now();
   if (now - wheelAt < 400) return;   // a trackpad flick fires dozens of events: take one step, then pause
@@ -550,7 +551,7 @@ $('stage').addEventListener('wheel', e => {
   wheelAt = now;
 }, { passive: false });
 document.addEventListener('keydown', e => {
-  if (!diagram || e.target.tagName === 'BUTTON' && e.key === 'Enter') return;
+  if (!diagram || !animating() || e.target.tagName === 'BUTTON' && e.key === 'Enter') return;
   if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); diagram.go(diagram.step + 1, true); }
   else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); diagram.go(diagram.step - 1, false); }
   else if (['Home', 'r', 'R'].includes(e.key)) diagram.go(0, false);
@@ -562,7 +563,12 @@ $('theme').addEventListener('click', () => {
   applyTheme();
 });
 applyTheme();
-$('solutions').checked = localStorage.getItem('showSolutions') === '1';
+$('solutions').checked = localStorage.getItem('showSolutions') !== '0';   // both ticked unless untick was saved
+$('animate').checked = localStorage.getItem('animate') !== '0';
+$('animate').addEventListener('change', () => {
+  localStorage.setItem('animate', animating() ? '1' : '0');
+  diagram?.go(animating() ? 0 : diagram.steps.length, false);
+});
 $('solutions').addEventListener('change', () => {
   localStorage.setItem('showSolutions', $('solutions').checked ? '1' : '0');
   buildNav();
