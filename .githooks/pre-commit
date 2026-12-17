@@ -1,7 +1,7 @@
 #!/bin/sh
 # Keeps patterns/diagrams.js (the viewer's list of diagrams + their SVGs) in step with patterns/*.puml.
 # Enable once per clone: git config core.hooksPath .githooks   (needs plantuml on the PATH)
-git diff --cached --name-only --diff-filter=ACDMR | grep -q '^patterns/.*\.puml$' || exit 0
+git -c core.quotePath=false diff --cached --name-only --diff-filter=ACDMR | grep -q '^patterns/.*\.puml$' || exit 0
 command -v plantuml >/dev/null || { echo "pre-commit: plantuml not found, patterns/diagrams.js not updated" >&2; exit 0; }
 python3 "$(git rev-parse --show-toplevel)/.githooks/render-diagrams.py" || exit 1
 git add patterns/diagrams.js
