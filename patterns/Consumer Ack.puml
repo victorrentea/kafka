@@ -41,4 +41,19 @@ Broker->Consumer: M9
 Consumer->DB: process M9
 hnote over Consumer: ⏱️ 5s, nothing else came
 Broker<-Consumer--: Ack M9 (5s passed)
+
+== Negative ack (nack): retry with delay, then dead letter ==
+Broker->Consumer++: M10
+Consumer->DB: process M10
+hnote over DB #pink: ❌ fails (DB down)
+Broker<-Consumer--: <font color=red>Nack M10</font> = ack.nack(5s)
+hnote over Broker,Consumer: ⏱️ 5s later M10 comes again = retry with delay
+Broker->Consumer++: M10 (2nd attempt)
+Consumer->DB: process M10
+hnote over DB #pink: ❌ fails again
+hnote over Consumer: after N attempts: stop retrying
+create queue DLQ
+Consumer->DLQ: M10 → dead letter queue
+Broker<-Consumer--: Ack M10 ⇒ the next messages flow on
+hnote over Broker,DLQ: RabbitMQ: basicNack(requeue=false) ⇒ the broker itself moves it to the DLQ\nKafka: the consumer publishes it to a dead letter topic (DeadLetterPublishingRecoverer)
 @enduml
