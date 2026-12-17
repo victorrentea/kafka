@@ -104,28 +104,24 @@ const BRANCH = 'main';
 const DIR = 'patterns/';
 
 async function listDiagrams() {
-  let paths;
-  try {   // GitHub API, revalidated on every load: a 304 (unchanged) doesn't count against its 60 calls/hour per IP
-    const r = await fetch(`https://api.github.com/repos/${REPO}/git/trees/${BRANCH}?recursive=1`, { cache: 'no-cache' });
-    if (!r.ok) throw new Error(`GitHub API: ${r.status}`);
-    paths = (await r.json()).tree.map(t => t.path);
-  } catch (e) {   // jsDelivr: no such limit, but may lag behind the last push
-    try {
-      const r = await fetch(`https://data.jsdelivr.com/v1/packages/gh/${REPO}@${BRANCH}?structure=flat`);
-      if (!r.ok) throw new Error(`jsDelivr: ${r.status}`);
-      paths = (await r.json()).files.map(f => f.name.slice(1));
-    } catch (e2) {   // both down: the last list seen
-      const cached = JSON.parse(localStorage.getItem('pumls') || 'null');
-      if (cached) return cached;
-      throw e2;
-    }
-  }
-  const files = paths
+  const toFiles = paths => paths
     .filter(p => p.startsWith(DIR) && p.endsWith('.puml'))
     .map(p => p.slice(DIR.length, -'.puml'.length))
     .sort(byName);
-  localStorage.setItem('pumls', JSON.stringify(files));
-  return files;
+  try {   // GitHub API, revalidated on every load: a 304 (unchanged) doesn't count against its 60 calls/hour per IP
+    const r = await fetch(`https://api.github.com/repos/${REPO}/git/trees/${BRANCH}?recursive=1`, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(`GitHub API: ${r.status}`);
+    const files = toFiles((await r.json()).tree.map(t => t.path));
+    localStorage.setItem('pumlsFromGitHub', JSON.stringify(files));
+    return files;
+  } catch (e) {
+    // out of GitHub calls (many reloads): the last list GitHub gave beats jsDelivr's, which can be hours old
+    const last = JSON.parse(localStorage.getItem('pumlsFromGitHub') || 'null');
+    if (last) return last;
+    const r = await fetch(`https://data.jsdelivr.com/v1/packages/gh/${REPO}@${BRANCH}?structure=flat`);
+    if (!r.ok) throw new Error(`jsDelivr: ${r.status}`);
+    return toFiles((await r.json()).files.map(f => f.name.slice(1)));
+  }
 }
 const byName = (a, b) => (a.includes('/') - b.includes('/')) || a.localeCompare(b);
 
