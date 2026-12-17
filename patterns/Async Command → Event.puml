@@ -1,0 +1,30 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant "Our App\ninstance #1" as A1
+participant "Our App\ninstance #2" as A2
+database "Our DB" as DB
+participant Broker
+participant "Worker\nSystem" as W
+participant "Anyone\ninterested" as X
+
+-> A1++: export timesheets\nof tenant acme for 2026
+A1->DB: park the flow's data, <b>encrypted</b> 🔒\nunder (tenantId:acme, year:2026)
+A1->Broker: <font color=blue>ExportTimesheets {tenantId:acme, year:2026}
+A1--
+hnote over A1: no correlation ID:\nthe business key is enough
+
+Broker->W++: <font color=blue>ExportTimesheets {tenantId:acme, year:2026}
+hnote over W: ⏱️ ~1 hour
+W->Broker--: <font color=green>TimesheetsExported {tenantId:acme, year:2026}
+hnote over W: an event, for anyone interested:\nW doesn't know who asked
+
+Broker->A2++: <font color=green>TimesheetsExported {tenantId:acme, year:2026}
+'&
+Broker->X: <font color=green>TimesheetsExported {tenantId:acme, year:2026}
+A2->DB: load data by (acme, 2026)
+A2->A2: <b>decrypt</b> 🔓, resume the flow
+A2--
+
+'last
+hnote over A1,X #orange: No reply to a sender: the worker broadcasts an event carrying the business key (tenant, year);\nthe original sender is just one of the subscribers, and finds its parked flow by that key
+@enduml
