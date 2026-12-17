@@ -1,13 +1,17 @@
 @startuml
 hide footbox
+participant "Load\nBalancer" as LB
 queue B order 9
-actor Client as U
 participant "Producer 1" as P1
 participant "Producer 2" as P2
 
-U->P1: HTTP Request1\nts: 07:00:00
+[-> LB: HTTP Request1\nts: 07:00:00
+'&
+LB->P1
 activate P1
-U->P2: HTTP Request2\nts: 07:00:01
+[-> LB: HTTP Request2\nts: 07:00:01
+'&
+LB->P2
 activate P2
 hnote over P1: 3s
 hnote over P2: 1s

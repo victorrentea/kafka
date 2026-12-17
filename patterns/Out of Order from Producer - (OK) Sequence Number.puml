@@ -1,15 +1,19 @@
 @startuml
 hide footbox
-actor Client as U
+participant "Load\nBalancer" as LB
 participant "Producer 1" as P1
 participant "Producer 2" as P2
 hnote over Counter: a) in-memory\nb) remote DB
-U->P1: Request1
+[-> LB: Request1
+'&
+LB->P1
 activate P1
 P1->Counter: get next
 P1<--Counter: 41
 P1->API++:call (200ms)
-U->P2: Request2
+[-> LB: Request2
+'&
+LB->P2
 activate P2
 P2->Counter: get next
 P2<--Counter: 42
