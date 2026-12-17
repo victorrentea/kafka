@@ -27,7 +27,7 @@ note across
 * <b>AWS SQS</b>: FIFO queue + <i>MessageGroupId</i>=simId
 * <b>AWS SNS</b>: FIFO topic + <i>MessageGroupId</i> ⇒ SQS FIFO subscribers
 * <b>RabbitMQ</b>: Consistent Hash Exchange (routing key ⇒ one of N queues) + Single Active Consumer per queue
-* <b>ActiveMQ</b>: Message Groups (<i>JMSXGroupID</i>=simId) pin a group to one consumer
+* <b>ActiveMQ</b> (Classic) and its successor <b>ActiveMQ Artemis</b>: Message Groups (<i>JMSXGroupID</i>=simId) pin a group to one consumer
 * <b>Azure Service Bus</b>: sessions (<i>SessionId</i>=simId)
 end note
 @enduml
