@@ -5,9 +5,15 @@ participant Broker as B
 participant Consumer as C
 
 P->B: M
-B->C: M
-hnote over C: ?
-B->C: M
+B->C++: M
+alt consumer dies
+  hnote over C #pink: 💀 crashed
+  C--
+else ack lost on the way
+  B x<-- C--: Ack M
+end
+B->C: M (again)
+hnote over C #yellow: duplicate
 @enduml
 ? when does B re-send?
 ? idempotent M semantics
