@@ -15,7 +15,9 @@
 -->
 <script>
   // theme: 'auto' (follow the OS, default) | 'light' | 'dark'
-  const themeMode = () => localStorage.getItem('theme') || 'auto';
+  // all of victorrentea.github.io shares one localStorage: keys are prefixed, and a value this page
+  // doesn't know falls back to 'auto'
+  const themeMode = () => ({ light: 'light', dark: 'dark' })[localStorage.getItem('kafka-patterns.theme')] || 'auto';
   const darkOS = matchMedia('(prefers-color-scheme: dark)');
   function applyTheme() {
     const m = themeMode();
@@ -165,7 +167,7 @@ function markCurrent() {   // highlight in the sidebar + prev/next among the lis
 
 async function show(name) {
   current = name;
-  localStorage.setItem('lastDiagram', name);
+  localStorage.setItem('kafka-patterns.lastDiagram', name);
   document.title = display(name);
   $('title').innerHTML = displayHtml(name);
   markCurrent();
@@ -193,7 +195,7 @@ async function show(name) {
     $('board').insertAdjacentHTML('afterbegin', svgText.replace(/^<\?xml[^>]*>/, ''));
     fixEmojis($('stage').querySelector('svg'));
     diagram = new Diagram($('stage').querySelector('svg'), puml);
-    const pos = JSON.parse(sessionStorage.getItem('pos') || 'null');   // a refresh resumes at the same step
+    const pos = JSON.parse(sessionStorage.getItem('kafka-patterns.pos') || 'null');   // a refresh resumes at the same step
     const k = !animating() ? diagram.steps.length : pos?.name === name ? pos.step : 0;
     if (animating() && k <= diagram.minStep && diagram.minStep) diagram.go(1, true);   // the first step plays by itself
     else diagram.go(k, false);
@@ -516,7 +518,7 @@ class Diagram {
       }
     }
     this.step = k;
-    sessionStorage.setItem('pos', JSON.stringify({ name: current, step: k }));
+    sessionStorage.setItem('kafka-patterns.pos', JSON.stringify({ name: current, step: k }));
     const n = this.steps.length, done = k === n;
     $('counter').textContent = done ? `🏁 Step ${k} / ${n}` : `Step ${k} / ${n}`;
     $('stage').classList.remove('done');
@@ -590,18 +592,18 @@ document.addEventListener('keydown', e => {
 });
 $('theme').addEventListener('click', () => {
   const next = { auto: 'light', light: 'dark', dark: 'auto' }[themeMode()];
-  if (next === 'auto') localStorage.removeItem('theme'); else localStorage.setItem('theme', next);
+  if (next === 'auto') localStorage.removeItem('kafka-patterns.theme'); else localStorage.setItem('kafka-patterns.theme', next);
   applyTheme();
 });
 applyTheme();
-$('solutions').checked = localStorage.getItem('showSolutions') !== '0';   // both ticked unless untick was saved
-$('animate').checked = localStorage.getItem('animate') !== '0';
+$('solutions').checked = localStorage.getItem('kafka-patterns.showSolutions') !== '0';   // both ticked unless untick was saved
+$('animate').checked = localStorage.getItem('kafka-patterns.animate') !== '0';
 $('animate').addEventListener('change', () => {
-  localStorage.setItem('animate', animating() ? '1' : '0');
+  localStorage.setItem('kafka-patterns.animate', animating() ? '1' : '0');
   if (diagram) animating() ? diagram.restart() : diagram.go(diagram.steps.length, false);
 });
 $('solutions').addEventListener('change', () => {
-  localStorage.setItem('showSolutions', $('solutions').checked ? '1' : '0');
+  localStorage.setItem('kafka-patterns.showSolutions', $('solutions').checked ? '1' : '0');
   buildNav();
   markCurrent();
 });
@@ -615,10 +617,10 @@ addEventListener('hashchange', () => fromHash() && show(fromHash()));
     return;
   }
   buildNav();
-  $('nav').scrollTop = +sessionStorage.getItem('navScroll') || 0;
-  $('nav').addEventListener('scroll', () => sessionStorage.setItem('navScroll', $('nav').scrollTop));
+  $('nav').scrollTop = +sessionStorage.getItem('kafka-patterns.navScroll') || 0;
+  $('nav').addEventListener('scroll', () => sessionStorage.setItem('kafka-patterns.navScroll', $('nav').scrollTop));
   // a direct link works even if the (cached) list lags behind; else reopen the last one seen
-  const last = localStorage.getItem('lastDiagram');
+  const last = localStorage.getItem('kafka-patterns.lastDiagram');
   const start = fromHash() || (files.includes(last) ? last : files[0]);
   history.replaceState(null, '', hashOf(start));
   show(start);
