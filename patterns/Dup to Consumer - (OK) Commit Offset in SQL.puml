@@ -4,7 +4,7 @@ participant "Kafka Broker" as KBroker
 participant Consumer as KConsumer
 database SQL
 
-hnote over SQL: offset=7
+hnote over SQL: next_offset=7
 
 KBroker<-KConsumer: poll from offset 7
 KConsumer++
@@ -15,7 +15,7 @@ group SQL transaction
 KConsumer->SQL: update(s)
 KConsumer->SQL: update next_offset=8
 end
-hnote over SQL: offset=8
+hnote over SQL: next_offset=8
 KConsumer--
 KBroker<-KConsumer: poll from offset 8
 KConsumer++
