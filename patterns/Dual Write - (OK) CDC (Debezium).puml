@@ -3,7 +3,7 @@ skinparam sequenceMessageAlign direction
 participant "SimActiveApi" as Api
 database "DB\n(Postgres)" as DB
 participant "Debezium\n(Kafka Connect)" as Dbz
-queue "Kafka" as B
+participant "Kafka" as B
 
 [-> Api: PUT /sim/7/active
 activate Api

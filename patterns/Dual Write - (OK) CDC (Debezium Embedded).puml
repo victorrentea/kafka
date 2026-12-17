@@ -5,7 +5,7 @@ participant "SimActiveApi" as Api
 participant "DebeziumEngine\n(embedded)" as Dbz
 end box
 database "DB\n(Postgres)" as DB
-queue "Broker\nor API" as B
+participant "Broker\nor API" as B
 
 [-> Api: PUT /sim/7/active
 activate Api

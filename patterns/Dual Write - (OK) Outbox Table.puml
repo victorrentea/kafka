@@ -4,7 +4,7 @@ participant "SimActiveApi" as Api
 database DB
 participant "Poller\nInstance 1" as P1
 participant "Poller\nInstance 2" as P2
-queue "Broker\nor API" as B
+participant "Broker\nor API" as B
 
 [-> Api: PUT /sim/7/active
 activate Api
