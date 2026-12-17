@@ -9,9 +9,12 @@ participant "Child\nProtection" as R2
 -> Court++: verdict in juvenile case #42
 Court->B: <font color=green>CaseOutcome {caseId:42, verdict}
 Court--
-B->R1: <font color=green>CaseOutcome {caseId:42}
+B->R1++: <font color=green>CaseOutcome {caseId:42}
 '&
-B->R2: <font color=green>CaseOutcome {caseId:42}
+B->R2++: <font color=green>CaseOutcome {caseId:42}
+hnote over R1 #lightgreen: ✅ processed
+hnote over R2 #pink: 💥 crashed ❌
+R2--
 
 'later
 hnote over Court #pink: ❓ Did both recipients really get it?\nThe court is legally bound to know.
@@ -20,7 +23,7 @@ hnote over Court #pink: ❓ Did both recipients really get it?\nThe court is leg
 == ✅ Each recipient acks back to the publisher ==
 
 'later
-R1->B: <font color=blue>CaseOutcomeReceived {caseId:42, by:Probation}
+R1->B--: <font color=blue>CaseOutcomeReceived {caseId:42, by:Probation}
 B->Court: <font color=blue>CaseOutcomeReceived {by:Probation}
 Court->DB: save Probation acknowledged ✅
 
@@ -29,11 +32,11 @@ hnote over Court: ⏱️ 24h later: still no ack\nfrom Child Protection
 
 'later
 Court->B: <font color=red>CaseOutcome {caseId:42} (re-sent to Child Protection)
-B->R2: <font color=red>CaseOutcome {caseId:42}
+B->R2++: <font color=red>CaseOutcome {caseId:42}
 Court->Court: alert a human (call them)
 
 'later
-R2->B: <font color=blue>CaseOutcomeReceived {caseId:42, by:ChildProtection}
+R2->B--: <font color=blue>CaseOutcomeReceived {caseId:42, by:ChildProtection}
 B->Court: <font color=blue>CaseOutcomeReceived {by:ChildProtection}
 Court->DB: save Child Protection acknowledged ✅\n⇒ case 42 delivered to all
 
