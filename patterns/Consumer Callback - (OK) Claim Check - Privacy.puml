@@ -5,7 +5,7 @@ queue Broker
 participant Consumer
 database DB order -3
 
-Producer->Broker: <font color=red>CustomerUpdated {…, cnp, iban, medical record}
+Producer->Broker: <font color=red>CustomerUpdated {…, ssn, iban, medical record}
 hnote over Broker #pink: ❌ sensitive: remains in this topic\nfor every consumer group
 
 'later
