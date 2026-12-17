@@ -10,6 +10,7 @@ hnote over Broker #pink: ❌ too large\neg. Kafka rejects > 1 MB by default
 
 'later
 == Claim Check Pattern for Size ==
+activate Producer
 Producer->Producer: uuid = new()
 
 'later
@@ -17,6 +18,7 @@ Producer->S3: upload scan.pdf as {uuid}
 
 'later
 Producer->Broker: <font color=green>DocumentScanned {customerId, uuid}
+deactivate Producer
 Broker->Consumer: <font color=green>{customerId, uuid}
 
 'later
