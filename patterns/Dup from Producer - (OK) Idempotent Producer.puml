@@ -1,7 +1,7 @@
 @startuml
 hide footbox
 participant "Producer\n(1 thread)" as KProducer
-participant Broker as KBroker
+participant "Kafka Broker" as KBroker
 
 KProducer->KProducer: producer_id=uuid()\nseq=0
 
