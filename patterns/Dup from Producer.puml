@@ -3,12 +3,16 @@ hide footbox
 participant Producer as P
 participant Broker as B
 
-P->B: M
+-> P++: send(M)
+P->B++: M
 B->: M
-hnote over P: Timeout before\nreceiving a Broker ACK
-P->B: M
+B -->x P: Ack M
+B--
+hnote over P: Timeout
+P->B++: M
 hnote over B: dup discarded
-B-->P: Ack M
+P<--B--: Ack M
+P--
 @enduml
 Ideas:
 ? ts
