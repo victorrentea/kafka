@@ -8,7 +8,7 @@ queue "Broker\nor API" as B
 
 [-> Api: PUT /sim/7/active
 activate Api
-group transaction
+group#DarkOrange transaction
 Api->DB: UPDATE SIM SET active=true WHERE id=7
 Api->DB: INSERT INTO OUTBOX (message:M1, status:PENDING, <back:yellow>ik:uuid()</back>)
 end
@@ -17,7 +17,7 @@ hnote over DB: M1 PENDING
 
 == @Scheduled every 500 ms (🤔 adds latency) ==
 activate P1 #lightgreen
-group <font color=green>transaction</font>
+group#DarkOrange transaction
 P1->DB: <font color=green>SELECT * FROM OUTBOX\n<font color=green>WHERE status='PENDING'\n<font color=green>LIMIT 50\n<font color=green>FOR UPDATE\n<font color=green>SKIP LOCKED
 DB-->P1: <font color=green>M1 <&lock-locked>
 P2->DB: <font color=blue>SELECT … FOR UPDATE SKIP LOCKED
@@ -28,7 +28,9 @@ hnote over DB: M1 RUNNING since 10:00
 
 alt send OK
   P1->B: M1 + Idempotency-Key: <back:yellow>ik</back>
-  P1->DB: <font color=green>DELETE M1 FROM OUTBOX
+  group#DarkOrange transaction
+    P1->DB: <font color=green>DELETE M1 FROM OUTBOX
+  end
 else send fails
   P1->x B: M1
   hnote over DB #pink: M1 stays RUNNING
