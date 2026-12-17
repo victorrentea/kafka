@@ -1,15 +1,17 @@
 @startuml
 hide footbox
-participant KBroker
-participant KConsumer
+participant "Kafka Broker" as KBroker
+participant Consumer as KConsumer
 database SQL
 
-KBroker<-KConsumer: poll(50 from offset 7)
+hnote over SQL: offset=7
+
+KBroker<-KConsumer: poll from offset 7
 KConsumer++
 
 KBroker-->KConsumer: M1\noffset:7
 hnote over KConsumer: processing
-group transaction
+group SQL transaction
 KConsumer->SQL: update(s)
 KConsumer->SQL: update next_offset=8
 end
