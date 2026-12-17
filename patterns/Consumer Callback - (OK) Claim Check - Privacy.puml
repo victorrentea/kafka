@@ -19,7 +19,7 @@ deactivate Producer
 Broker->Consumer: <font color=green>{customerUuid}
 
 'later
-Consumer->Producer++: GET /customer/{customerUuid}\nAuthorization: Bearer …
+Consumer->Producer++: GET /customer/{customerUuid}\nAuthorization: Bearer ~<JWT>
 Producer->Producer: <back:yellow>check authorization</back>
 Producer->DB: SELECT customer by {customerUuid}
 Producer-->Consumer--: customer data
