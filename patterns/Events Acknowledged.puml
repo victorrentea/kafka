@@ -1,0 +1,43 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant "Court\nSystem" as Court
+database "Court DB" as DB
+participant "Broker\n(ActiveMQ)" as B
+participant "Probation\nService" as R1
+participant "Child\nProtection" as R2
+
+-> Court++: verdict in juvenile case #42
+Court->B: <font color=green>CaseOutcome {caseId:42, verdict}
+Court--
+B->R1: <font color=green>CaseOutcome {caseId:42}
+'&
+B->R2: <font color=green>CaseOutcome {caseId:42}
+
+'later
+hnote over Court #pink: ❓ Did both recipients really get it?\nThe court is legally bound to know.
+
+'later
+== ✅ Each recipient acks back to the publisher ==
+Court->DB: expect acks for case 42 from\nProbation, Child Protection
+
+'later
+R1->B: <font color=blue>CaseOutcomeReceived {caseId:42, by:Probation}
+B->Court: <font color=blue>CaseOutcomeReceived {by:Probation}
+Court->DB: Probation ✔
+
+'later
+hnote over Court: ⏱️ 24h later: still no ack\nfrom Child Protection
+
+'later
+Court->B: <font color=red>CaseOutcome {caseId:42} (re-sent to Child Protection)
+B->R2: <font color=red>CaseOutcome {caseId:42}
+Court->Court: alert a human (call them)
+
+'later
+R2->B: <font color=blue>CaseOutcomeReceived {caseId:42, by:ChildProtection}
+B->Court: <font color=blue>CaseOutcomeReceived {by:ChildProtection}
+Court->DB: Child Protection ✔ ⇒ case 42 delivered to all
+
+'last
+hnote over Court,R2 #orange: Fire-and-forget is not enough when the publisher must prove delivery:\nthe recipients publish an ack event back, the publisher tracks who is still missing
+@enduml
