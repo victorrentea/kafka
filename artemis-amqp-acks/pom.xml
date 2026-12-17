@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>victor.training</groupId>
+        <artifactId>kafka</artifactId>
+        <version>1.0</version>
+    </parent>
+    <artifactId>artemis-amqp-acks</artifactId>
+
+    <dependencies>
+        <!-- in-memory broker, speaking AMQP 1.0 -->
+        <dependency>
+            <groupId>org.apache.activemq</groupId>
+            <artifactId>artemis-server</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.activemq</groupId>
+            <artifactId>artemis-amqp-protocol</artifactId>
+        </dependency>
+        <!-- raw AMQP 1.0 client: exposes the 4 outcomes (JMS hides them) -->
+        <dependency>
+            <groupId>org.apache.qpid</groupId>
+            <artifactId>protonj2-client</artifactId>
+            <version>1.6.0</version>
+        </dependency>
+    </dependencies>
+</project>

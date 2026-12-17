@@ -20,6 +20,7 @@
         <module>kafka-transactions</module>
         <module>kafka-streams</module>
         <module>debezium</module>
+        <module>artemis-amqp-acks</module>
     </modules>
 
     <properties>
