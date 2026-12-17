@@ -18,7 +18,6 @@ hnote over Court #pink: ❓ Did both recipients really get it?\nThe court is leg
 
 'later
 == ✅ Each recipient acks back to the publisher ==
-Court->DB: expect acks for case 42 from\nProbation, Child Protection
 
 'later
 R1->B: <font color=blue>CaseOutcomeReceived {caseId:42, by:Probation}
