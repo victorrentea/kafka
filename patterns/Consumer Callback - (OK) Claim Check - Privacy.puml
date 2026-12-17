@@ -22,7 +22,7 @@ deactivate Producer
 Broker->Consumer: <font color=green>{customerId, uuid}
 
 'later
-Consumer->Producer++: GET /payload/{uuid}
+Consumer->Producer++: GET /payload/{uuid}\nAuthorization: Bearer …
 Producer->Producer: check authorization
 Producer->DB: select {uuid}
 Producer-->Consumer--: payload
