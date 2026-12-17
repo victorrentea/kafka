@@ -1,7 +1,9 @@
 @startuml
 hide footbox
 queue B order 9
-actor U
+actor Client as U
+participant "Producer 1" as P1
+participant "Producer 2" as P2
 
 U->P1: HTTP Request1\nts: 07:00:00
 activate P1

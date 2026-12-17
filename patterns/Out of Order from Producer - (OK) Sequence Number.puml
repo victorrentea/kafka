@@ -1,8 +1,8 @@
 @startuml
 hide footbox
-actor U
-participant P1
-participant P2
+actor Client as U
+participant "Producer 1" as P1
+participant "Producer 2" as P2
 hnote over Counter: a) in-memory\nb) remote DB
 U->P1: Request1
 activate P1
