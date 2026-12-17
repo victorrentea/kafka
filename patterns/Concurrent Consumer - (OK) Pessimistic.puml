@@ -9,6 +9,8 @@ database DB order 9
 hnote over DB: credit:0€
 Broker->Consumer1++ #lightgreen: {simId:7, amount:+5€}
 Broker->Consumer2++ #lightblue: {simId:7, amount:+3€}
+hnote over Consumer1 #lightgreen: BEGIN TX
+& hnote over Consumer2 #lightblue: BEGIN TX
 Consumer1-[#green]>DB: <font color=green>SELECT ... FOR UPDATE
 Consumer1<[#green]-DB: <font color=green>0€ <&lock-locked>
 Consumer2-[#blue]>DB: <font color=blue>SELECT ... FOR UPDATE
