@@ -23,7 +23,7 @@ Court->DB: expect acks for case 42 from\nProbation, Child Protection
 'later
 R1->B: <font color=blue>CaseOutcomeReceived {caseId:42, by:Probation}
 B->Court: <font color=blue>CaseOutcomeReceived {by:Probation}
-Court->DB: Probation ✔
+Court->DB: save Probation acknowledged ✅
 
 'later
 hnote over Court: ⏱️ 24h later: still no ack\nfrom Child Protection
@@ -36,7 +36,7 @@ Court->Court: alert a human (call them)
 'later
 R2->B: <font color=blue>CaseOutcomeReceived {caseId:42, by:ChildProtection}
 B->Court: <font color=blue>CaseOutcomeReceived {by:ChildProtection}
-Court->DB: Child Protection ✔ ⇒ case 42 delivered to all
+Court->DB: save Child Protection acknowledged ✅\n⇒ case 42 delivered to all
 
 'last
 hnote over Court,R2 #orange: Fire-and-forget is not enough when the publisher must prove delivery:\nthe recipients publish an ack event back, the publisher tracks who is still missing
