@@ -26,12 +26,12 @@ P1->DB: <font color=green>UPDATE SET status=RUNNING, running_since=now()
 end
 hnote over DB: M1 RUNNING since 10:00
 
-alt send OK
+alt send OK ✅
   P1->B: M1 + Idempotency-Key: <back:yellow>ik</back>
   group#DarkOrange transaction
     P1->DB: <font color=green>DELETE M1 FROM OUTBOX
   end
-else send fails
+else send fails: 💥 crash or ⏱️ timeout
   P1->x B: M1
   hnote over DB #pink: M1 stays RUNNING
 end
