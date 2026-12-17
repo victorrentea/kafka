@@ -8,9 +8,9 @@ P->B++: M
 B->: M
 B -->x P: Ack M
 B--
-hnote over P: Timeout
+hnote over P #pink: Timeout
 P->B++: M
-hnote over B: dup discarded
+hnote over B #yellow: dup discarded
 P<--B--: Ack M
 P--
 @enduml
