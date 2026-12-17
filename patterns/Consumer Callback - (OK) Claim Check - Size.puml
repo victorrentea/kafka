@@ -20,7 +20,7 @@ Producer->Broker: <font color=green>DocumentScanned {customerId, uuid}
 Broker->Consumer: <font color=green>{customerId, uuid}
 
 'later
-Consumer->S3: download {uuid}, directly
+Consumer->S3: download directly by {uuid}
 
 'last
 hnote over S3,Producer: 🤔 When to delete the payload?
