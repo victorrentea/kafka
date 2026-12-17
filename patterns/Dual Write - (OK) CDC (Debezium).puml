@@ -1,0 +1,38 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant "SimActiveApi" as Api
+database "DB\n(Postgres)" as DB
+participant "Debezium\n(Kafka Connect)" as Dbz
+queue "Kafka" as B
+
+[-> Api: PUT /sim/7/active
+activate Api
+group#DarkOrange transaction
+Api->DB: UPDATE SIM SET active=true WHERE id=7
+Api->DB: INSERT INTO OUTBOX (message:M1, <back:yellow>ik:uuid()</back>)
+end
+deactivate Api
+hnote over DB: COMMIT ⇒ both changes\nappended to the transaction log (WAL)
+
+== continuously, no polling: Debezium tails the WAL like a DB replica ==
+activate Dbz #lightgreen
+DB->Dbz: <font color=green>logical replication slot streams the committed change\n<font color=green>OUTBOX insert M1 @ LSN 1234
+Dbz->B: <font color=green>M1 + <back:yellow>ik</back>\n<font color=green>(Outbox Event Router: topic & key from columns)
+Dbz->B: <font color=green>store offset LSN 1234 (connect-offsets topic)
+Dbz->DB: <font color=green>confirm LSN 1234 ⇒ older WAL can be recycled
+deactivate Dbz
+
+alt 💥 Debezium crashes after sending M1, before storing the offset
+  Dbz->DB: on restart: stream from the last stored LSN
+  DB->Dbz: OUTBOX insert M1 @ LSN 1234 (again)
+  Dbz->B: M1
+  hnote over B #yellow: may get M1 twice ⇒ dedup by <back:yellow>ik</back>
+end
+
+note across
+<b>What CDC saves you from writing</b> (vs Outbox Table): no @Scheduled poller, no SELECT … FOR UPDATE SKIP LOCKED,
+no PENDING/RUNNING status, no watchdog, no DELETE after send (OUTBOX rows can be cleaned up anytime: the WAL already has them); changes leave in commit order, within ms (no 500 ms poll)
+<b>Price</b>: run Kafka Connect + Debezium; Postgres wal_level=logical + a replication slot (if Debezium stays down, the WAL piles up on disk)
+<b>Variant</b>: skip the OUTBOX table - capture the SIM table itself ⇒ CUD event {op:"u", before, after} on topic dbserver1.public.sim
+end note
+@enduml
