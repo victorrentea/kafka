@@ -23,7 +23,7 @@ Broker->Consumer: <font color=green>{customerId, uuid}
 
 'later
 Consumer->Producer++: GET /payload/{uuid}
-Producer->Producer: checking authorization (ACL)
+Producer->Producer: check authorization (ACL)
 Producer->DB: select {uuid}
 Producer-->Consumer--: payload
 
