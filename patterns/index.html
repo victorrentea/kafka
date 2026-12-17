@@ -50,7 +50,7 @@
   nav .opts label { cursor: pointer; display: flex; align-items: center; gap: 6px; }
   nav h3 { margin: 14px 14px 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
   nav a { display: block; padding: 4px 14px; color: var(--nav-fg); text-decoration: none;
-          white-space: nowrap; }
+          white-space: nowrap; line-height: 18px; }
   .ko { background: #f39c12; border-radius: .2em; padding: 0 .08em; }
   nav a:hover { background: var(--hover); }
   nav a.cur { background: var(--cur-bg); color: var(--cur-fg); }
@@ -241,6 +241,7 @@ function parseSource(puml) {
   const blockOf = new Array(lines.length).fill(-1);
   const blocks = [];                             // {pass}
   const merge = new Set();                       // arrow lines right below a '& comment
+  const loops = [], open = [];                   // loop frames: {start, end} source lines
   let block = null, inNote = false;
   lines.forEach((raw, i) => {
     const t = raw.trim();
@@ -258,13 +259,15 @@ function parseSource(puml) {
     }
     if (inNote) { if (/^end\s*[hr]?note\b/i.test(t)) inNote = false; return; }
     if (t.startsWith("'")) return;
+    if (/^(group|loop|alt|opt|par|critical|break)\b/i.test(t)) open.push({ start: i, loop: /^loop\b/i.test(t) });
+    else if (/^end$/i.test(t)) { const f = open.pop(); if (f?.loop) loops.push({ start: f.start, end: i }); }
     if (ITEM_RE.test(t)) {
       items.push({ line: i, frame: FRAME_RE.test(t) });
       if (/^(?:[&/]\s*)?[hr]?note\b/i.test(t) && !t.includes(':')) inNote = true;   // multi-line note
     }
   });
   const byBlocks = lines.some(l => /^'(later|last|\d+|@\S+)$/.test(l.trim()));
-  return { items, blockOf, blocks, merge, byBlocks };
+  return { items, blockOf, blocks, merge, byBlocks, loops };
 }
 
 // Dark mode inverts the whole SVG; an emoji is a glyph inside a <text>, so it cannot be excluded.
@@ -431,6 +434,8 @@ class Diagram {
     }
     for (const a of this.activations) a.els ??= [a.el];
     this.units = drawn;
+    // a loop's content (arrows, notes; not its header) plays twice: once more right after its last unit
+    this.loops = src.loops.map(L => drawn.filter(u => u.line > L.start && u.line < L.end)).filter(us => us.length);
     this.minStep = this.initial.length || !this.steps.length ? 0 : 1;   // never an empty diagram: then step 1 is the start
   }
 
@@ -512,16 +517,26 @@ class Diagram {
       for (const el of u.els) { el.style.transition = 'none'; el.style.opacity = shown.has(u) ? 1 : 0; }
     this.updateSlots(shown);
     let t = 0;
+    const reveal = u => setTimeout(() => {
+      if (play !== this.playId) return;
+      shown.add(u);
+      this.updateSlots(shown);
+      for (const el of u.els) { el.style.transition = u.message ? 'none' : 'opacity .3s'; el.style.opacity = 1; }
+      if (u.message) this.sweep(u.els[0]);
+      this.scrollTo(u.bottom);
+    }, t);
     for (const u of this.units.filter(u => fresh.includes(u))) {
-      setTimeout(() => {
-        if (play !== this.playId) return;
-        shown.add(u);
-        this.updateSlots(shown);
-        for (const el of u.els) { el.style.transition = u.message ? 'none' : 'opacity .3s'; el.style.opacity = 1; }
-        if (u.message) this.sweep(u.els[0]);
-        this.scrollTo(u.bottom);
-      }, t);
+      reveal(u);
       t += u.message ? 520 : 320;
+      for (const loop of this.loops.filter(us => us[us.length - 1] === u)) {   // the loop's last unit: go round again
+        t += 500;
+        setTimeout(() => {
+          if (play !== this.playId) return;
+          for (const v of loop) for (const el of v.els) { el.style.transition = 'opacity .25s'; el.style.opacity = 0; }
+        }, t);
+        t += 450;
+        for (const v of loop) { reveal(v); t += v.message ? 520 : 320; }
+      }
     }
     this.step = k;
     sessionStorage.setItem('pos', JSON.stringify({ name: current, step: k }));
