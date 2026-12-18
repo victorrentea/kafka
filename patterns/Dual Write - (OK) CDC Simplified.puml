@@ -6,14 +6,14 @@ database SQL
 participant Debezium
 
 group transaction
-    P->SQL: update(s)
+    P->SQL: update A, B, …
 end
 
-Debezium->Debezium++:
+activate Debezium
 group continuously
-SQL<-Debezium:tail transaction log
+SQL<-Debezium:tail the transaction log
 Debezium->Kafka:Message
-Debezium--
+deactivate Debezium
 end
 
 @enduml
