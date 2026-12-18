@@ -10,6 +10,7 @@ KProducer->KProducer: seq++
 KProducer->KBroker++: M1{...}\nIdempotency-Key: producer_uuid,seq:1
 KBroker--
 KBroker->:M1
+KProducer x<- KBroker: ACK (lost on the network)
 hnote over KProducer: timeout before\nreceiving an ACK
 KProducer->KBroker++: M1{...}\nIdempotency-Key: producer_uuid,seq:1
 hnote over KBroker: ignore duplicate by\nIdempotency-Key
