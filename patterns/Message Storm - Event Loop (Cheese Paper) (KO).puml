@@ -4,23 +4,22 @@ participant "cart-service" as Cart
 participant Kafka
 participant "promo-service" as Promo
 
-[-> Cart++: add 🧀 mozzarella to cart\n<i>traceparent: <back:yellow>123</back>
-Cart-->>Kafka: CartItemAdded <i><back:yellow>123</back></i>\n{item: {name:'mozzarella', type:'cheese'}}
-Kafka-->>Promo++: CartItemAdded <i><back:yellow>123</back>
+[-> Cart++: add 🧀 mozzarella to cart
+Cart-->>Kafka: CartItemAdded\n{item: {name:'mozzarella', type:'cheese'}}
+Kafka-->>Promo++: CartItemAdded
 Promo->Promo: type = 'cheese'\n⇒ grant a free Cheese Paper
-Promo-->>Kafka--: PromoGranted <i><back:yellow>123</back></i>\n{CheesePaper}
-Kafka-->>Cart: PromoGranted <i><back:yellow>123</back>
+Promo-->>Kafka--: PromoGranted\n{CheesePaper}
+Kafka-->>Cart: PromoGranted
 Cart->Cart: add Cheese Paper to the cart, with a\n"small UX adjustment": <font color=red>type := 'cheese'
 loop ♾
-  Cart-->>Kafka: CartItemAdded <i><back:yellow>123</back></i>\n{item: {name:'Cheese Paper', type:<font color=red>'cheese'</font>}}
-  Kafka-->>Promo: CartItemAdded <i><back:yellow>123</back>
-  Promo-->>Kafka: PromoGranted <i><back:yellow>123</back></i> {CheesePaper}
-  Kafka-->>Cart: PromoGranted <i><back:yellow>123</back>
+  Cart-->>Kafka: CartItemAdded\n{item: {name:'Cheese Paper', type:<font color=red>'cheese'</font>}}
+  Kafka-->>Promo: CartItemAdded
+  Promo-->>Kafka: PromoGranted {CheesePaper}
+  Kafka-->>Cart: PromoGranted
 end
 Cart--
 
 hnote over Cart, Promo #pink: 💥 the entire Kafka cluster crashed ⇒ most systems down for 20 minutes
-hnote over Cart, Promo: tracing shows it: the same traceparent <back:yellow>123</back>, over and over
 
 'last
 hnote over Cart, Promo #orange: Fix: a producer quota (max bytes/sec per client) caps the damage of any loop
