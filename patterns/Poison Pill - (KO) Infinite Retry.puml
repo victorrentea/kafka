@@ -1,0 +1,23 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant Producer as P
+participant Broker as B
+participant Consumer as C
+
+P->B: M1 as <font color=red>JSON</font> (expected: Avro)
+P->B: M2
+P->B: M3
+
+B->C++: M1
+C->C: <font color=red>deserialize ⇒ 💥 exception
+C-->B--: (no ack)
+loop ♾️ retry M1, forever
+  B->C++: M1
+  C->C: <font color=red>💥 same exception
+  C-->B--: (no ack)
+end
+hnote over B #pink: M2, M3 wait behind M1 forever:\nthe partition is stuck, lag grows ⇒ 🔔
+
+'last
+hnote over P,C #orange: ♾️ A message that can never succeed is retried forever. Retry only transient errors (with backoff, a few times);\nsend a non-retryable one (eg. DeserializationException) straight to a Dead Letter Topic, alert, and move on to M2
+@enduml

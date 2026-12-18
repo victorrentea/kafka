@@ -1,0 +1,24 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant Broker as B
+participant "Consumer 1" as C1
+participant "Consumer 2" as C2
+participant "Product\nAPI" as API
+
+B->C1++ #lightgreen: <font color=green>M: OrderPlaced {items: [1000 distinct product IDs]}
+loop 1000 × (one by one, over REST: 0.5 s each)
+  C1->API: <font color=green>GET product
+end
+hnote over B: C1 did not poll() again within max.poll.interval.ms (5 min)\n⇒ C1 is considered hung ⇒ rebalance: its partition goes to C2
+
+B->C2++ #lightblue: <font color=blue>M (same message)
+hnote over C1, C2 #pink: ⚔️ C1 and C2 now process M at the same time (race)
+
+C1->B: <font color=green>commit offset
+B-->C1--: <font color=red>CommitFailedException: not in the group anymore
+hnote over C2: ... and C2 will take > 5 min too ⇒ ↺
+deactivate C2
+
+'last
+hnote over B,API #orange: ☠️ + ↺ Processing one message takes longer than max.poll.interval.ms ⇒ the consumer is kicked out and M goes to the next one, again and again.\nFix: load the products in bulk/parallel, raise max.poll.interval.ms, or lower max.poll.records
+@enduml

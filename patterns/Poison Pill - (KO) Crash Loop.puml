@@ -1,0 +1,25 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant Broker as B
+participant "Consumer 1" as C1
+participant "Consumer 2" as C2
+participant "Product\nAPI" as API
+
+B->C1++: M: OrderPlaced {items: [1000 distinct product IDs]}
+loop for each product
+  C1->API: load product
+end
+hnote over C1 #pink: all products in memory ⇒\n💥 OutOfMemoryError
+destroy C1
+hnote over B: no heartbeat from C1 for session.timeout.ms (45 s)\n⇒ C1 is dead ⇒ rebalance: its partition goes to C2
+
+B->C2++: M (same message, offset never committed)
+loop for each product
+  C2->API: load product
+end
+hnote over C2 #pink: 💥 OutOfMemoryError
+destroy C2
+
+'last
+hnote over B,API #orange: ☠️ + ↺ Poison pill: a message that kills any consumer receiving it ⇒ never acked ⇒ the next consumer gets it ⇒\nall consumers are restarted in a loop (crash loop) ⇒ lag grows on every partition they owned
+@enduml
