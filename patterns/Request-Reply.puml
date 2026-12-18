@@ -18,12 +18,12 @@ Broker-->>W++: <font color=blue>«request»\n<font color=blue>ProcessFiles {corr
 hnote over W: ⏱️ ~1 hour
 W-->>Broker--: <font color=green>«reply»\n<font color=green>FilesProcessed {correlationId:42}
 
-hnote over Broker: one consumer group for all instances\n⇒ any single one gets it
+hnote over A1, A2: one consumer group for all instances\n⇒ any single one gets it
 Broker-->>A2++: <font color=green>FilesProcessed {correlationId:42}
 A2->DB: load data by 42
-A2->A2: <b>decrypt</b> 🔓, resume the flow
+A2->A2: <b>decrypt</b> 🔓,\nresume the flow
 A2-->>Broker--: <font color=purple>FilesExported {…}
 
 'last
-hnote over Broker,W #orange: Started by a message ⇒ no one waits on a socket: park the state (encrypted) in the DB,\nresume on whichever instance gets the reply with the same correlation ID
+hnote over Broker,W #orange: Started by a message ⇒ no one waits on a socket:\npark the state (encrypted) in the DB,\nresume on whichever instance gets the reply\nwith the same correlation ID
 @enduml
