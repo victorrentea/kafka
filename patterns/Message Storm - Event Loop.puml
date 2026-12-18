@@ -1,5 +1,4 @@
 @startuml
-title Event Loop
 hide footbox
 
 group loop ♾

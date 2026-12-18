@@ -1,5 +1,4 @@
 @startuml
-title Event Storm from Batch
 hide footbox
 
 ->P:import XXL file
