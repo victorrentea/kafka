@@ -31,7 +31,9 @@ hnote over DB: M1 RUNNING since 10:00
 alt send OK ✅
   P1->B: M1 + Idempotency-Key: <back:yellow>ik</back>
   hnote over P1 #DarkOrange: BEGIN TX
+  '&
   P1->DB: <font color=green>DELETE M1 FROM OUTBOX
+  '&
   hnote over P1 #DarkOrange: COMMIT
 else send fails: 💥 crash or ⏱️ timeout
   P1->x B: M1
