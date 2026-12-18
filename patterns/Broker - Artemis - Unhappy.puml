@@ -2,7 +2,7 @@
 skinparam sequenceMessageAlign direction
 participant "Queue\n<b>billing</b>" as Q
 participant "Billing\nconsumer" as C
-participant "DLQ\n(dead-letter-address)" as DLQ
+participant DLQ
 
 hnote over Q: M1, M2
 Q->C++ #lightgreen: M1 (JMSXDeliveryCount=1)
