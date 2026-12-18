@@ -45,5 +45,7 @@ P2->DB++ #DarkOrange: UPDATE OUTBOX\nSET status=PENDING\nWHERE status=RUNNING\nA
 deactivate DB
 ||10||
 hnote over DB: M1 PENDING
-hnote over P1, P2 #yellow: a poll picks M1 up again\nbut may send M1 twice ⇒ dedup by <back:yellow>ik</back>
+hnote over P1, P2 #yellow: a poll picks M1 up again\nbut may send M1 twice
+'&
+& hnote over B #yellow: dedup by <back:yellow>ik</back>
 @enduml
