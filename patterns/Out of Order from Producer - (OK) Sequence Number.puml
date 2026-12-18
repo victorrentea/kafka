@@ -3,17 +3,17 @@ hide footbox
 participant "Load\nBalancer" as LB
 participant "Producer\nThread 1" as P1
 participant "Producer\nThread 2" as P2
-hnote over Counter: a) in-memory\nb) remote DB\nc) stamped by the single\nload balancer / gateway
+hnote over Counter: a) in-memory\nb) remote DB\n<font color=green>c) stamped by the caller
 [-> LB: Request1
 '&
-LB->P1
+LB->P1: <font color=green>c) seq:41
 activate P1
 P1->Counter: get next
 P1<--Counter: 41
 P1->API++:call (200ms)
 [-> LB: Request2
 '&
-LB->P2
+LB->P2: <font color=green>c) seq:42
 activate P2
 P2->Counter: get next
 P2<--Counter: 42
