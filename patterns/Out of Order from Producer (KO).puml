@@ -6,14 +6,14 @@ participant "Producer\nInstance 2" as P2
 participant API
 queue Topic
 
-[-[#green]> LB: <font color=green>Request1\n<font color=green>ts: 07:00:00
+[-[#green]> LB: <font color=green>Request1\n<font color=green>at: 07:00:00
 '&
 LB-[#green]>P1
 activate P1 #lightgreen
 P1-[#green]>API: <font color=green>call (<font color=red>2 s</font>)
 activate API #lightgreen
 
-[-[#blue]> LB: <font color=blue>Request2\n<font color=blue>ts: 07:00:01
+[-[#blue]> LB: <font color=blue>Request2\n<font color=blue>at: 07:00:01
 '&
 LB-[#blue]>P2
 activate P2 #lightblue
