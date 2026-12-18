@@ -1,0 +1,39 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant Producer
+participant Broker
+participant Consumer
+database "Consumer\nDB" as DB
+participant "GDPR\nKey Master" as KM
+
+Producer->KM: public key of customer 7?
+KM-->Producer: <&key> public key 7 <font color=gray>(cacheable)
+Producer->Producer: encrypt the PII with public key 7
+Producer->Broker: CustomerUpdated {customerId:7, pii: <back:yellow>🔒x9f…</back>}
+Broker->Consumer++: CustomerUpdated {customerId:7, pii: <back:yellow>🔒x9f…</back>}
+Consumer->DB: store <back:yellow>🔒x9f…</back> as it is
+Consumer--
+
+'later
+Consumer->KM++: decrypt <back:yellow>🔒x9f…</back> of customer 7\n+ who's asking (authorization)
+KM-->Consumer--: ssn, iban… <font color=gray>(kept in memory only)
+
+'later
+== Right to be forgotten ==
+[-> KM++: forget customer 7
+KM->KM: <font color=red>💣 delete private key 7
+KM--
+hnote over Broker, DB #lightgreen: every copy of <back:yellow>🔒x9f…</back> - in topics, databases, backups, logs - is now unreadable gibberish
+
+'later
+Consumer->KM: decrypt <back:yellow>🔒x9f…</back>
+KM-->Consumer: <font color=red>❌ no key: customer 7 was forgotten
+
+'last
+note across
+<b>Crypto-shredding</b>: PII travels and rests encrypted with a key per person; the private keys live in one single system, the GDPR Key Master.
+• encrypt anywhere with the public key, decrypt only by asking the Key Master ⇒ one place to authorize and audit every read
+• forgetting a person = deleting one key, instead of hunting their data in every topic, database and backup
+• price: the Key Master is a critical dependency (latency, availability); encrypted fields can't be searched or indexed
+end note
+@enduml
