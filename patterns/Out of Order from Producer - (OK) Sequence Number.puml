@@ -1,8 +1,8 @@
 @startuml
 hide footbox
 participant "Load\nBalancer" as LB
-participant "Producer\nInstance 1" as P1
-participant "Producer\nInstance 2" as P2
+participant "Producer\nThread 1" as P1
+participant "Producer\nThread 2" as P2
 hnote over Counter: a) in-memory\nb) remote DB
 [-> LB: Request1
 '&
