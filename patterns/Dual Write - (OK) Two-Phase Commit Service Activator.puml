@@ -1,0 +1,19 @@
+@startuml
+hide footbox
+participant S
+database SQL order 9
+queue "B\n(Artemis)" as B order 10
+
+group XA (JTA) transaction
+    S->SQL: update(s)
+    S->B: Send M (task)
+end
+
+hnote over B: M is persisted:\nsurvives a crash of S
+
+group XA (JTA) transaction
+    B->S: M
+    S->SQL: update(s)
+    S->B: Ack M
+end
+@enduml
