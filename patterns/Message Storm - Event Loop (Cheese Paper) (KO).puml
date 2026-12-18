@@ -6,10 +6,10 @@ participant "promo-service" as Promo
 
 [-> Cart++: add 🧀 cheese to cart\n<i>traceparent: <back:yellow>123</back>
 loop ♾
-  Cart-->>Kafka: CartItemAdded {item: {type:'cheese'}} <i><back:yellow>123</back>
+  Cart-->>Kafka: CartItemAdded <i><back:yellow>123</back></i>\n{item: {type:'cheese'}}
   Kafka-->>Promo++: CartItemAdded <i><back:yellow>123</back>
   Promo->Promo: if item.type = 'cheese'\n⇒ grant free Cheese Paper
-  Promo-->>Kafka--: PromoGranted {CheesePaper} <i><back:yellow>123</back>
+  Promo-->>Kafka--: PromoGranted <i><back:yellow>123</back></i>\n{CheesePaper}
   Kafka-->>Cart: PromoGranted <i><back:yellow>123</back>
   Cart->Cart: add Cheese Paper to the cart, with a\n"small UX adjustment": <font color=red>CheesePaper.type := 'cheese'
 end
