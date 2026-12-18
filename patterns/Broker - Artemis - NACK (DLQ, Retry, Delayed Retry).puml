@@ -16,8 +16,13 @@ C->Q--: <font color=red>modified(deliveryFailed)
 Q->C++ #lightgreen: M (deliveryCount=1) <font color=gray>+2 ms
 C->Q--: <font color=red>modified(deliveryFailed)
 Q->C++ #lightgreen: M (deliveryCount=2) <font color=gray>+0 ms
-C->Q--: accept ✅
-hnote over Q: after max-delivery-attempts (3) ⇒ DLQ
+alt works now
+  C->Q: accept ✅
+else fails a 3rd time
+  C->Q: <font color=red>modified(deliveryFailed)
+  Q->DLQ: <font color=red>M - max-delivery-attempts (3) reached
+end
+deactivate C
 
 == 3. Same NACK, queue with redelivery-delay = 2 s ==
 Q->C++ #lightgreen: M (deliveryCount=0)
