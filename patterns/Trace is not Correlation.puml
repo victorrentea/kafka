@@ -6,17 +6,17 @@ participant Worker as W
 
 == ① Fan-out: one trace, two requests ==
 activate A #lightgreen
-A-->>W: <font color=purple>ProcessFiles(file1) traceId=<back:yellow>T1</back>
-A-->>W: <font color=purple>ProcessFiles(file2) traceId=<back:yellow>T1</back>
+A-->>W++ #lightgray: <font color=purple>ProcessFiles(file1) traceId=<back:yellow>T1</back>
+A-->>W++ #lightgray: <font color=purple>ProcessFiles(file2) traceId=<back:yellow>T1</back>
 deactivate A
-W-->>A: <font color=green>FilesProcessed traceId=<back:yellow>T1</back>
-W-->>A: <font color=green>FilesProcessed traceId=<back:yellow>T1</back>
+W-->>A--: <font color=green>FilesProcessed traceId=<back:yellow>T1</back>
+W-->>A--: <font color=green>FilesProcessed traceId=<back:yellow>T1</back>
 hnote over A, W #pink: App A: load parked flow by <back:yellow>T1</back> ⇒ 2 rows\n<b>Which reply is for which request?</b>\none flow asked for two different things: only a correlationId per request tells them apart
 
 == ② Worker loses / restarts the trace ==
-A-->>W: <font color=purple>ProcessFiles traceId=<back:yellow>T1</back>
+A-->>W++ #lightgray: <font color=purple>ProcessFiles traceId=<back:yellow>T1</back>
 hnote over W: reply goes out on a new trace T9:\n• on purpose: ~1h job, span link to T1\n• misconfig: T1 not propagated to their thread pool
-W-->>A: <font color=green>FilesProcessed traceId=<back:lightblue>T9</back>
+W-->>A--: <font color=green>FilesProcessed traceId=<back:lightblue>T9</back>
 hnote over A, W #pink: App A: load parked flow by <back:lightblue>T9</back> ⇒ nothing ❌\n<b>Flow stuck forever, silently</b>\ntheir tracing config now breaks YOUR business flow
 
 == ③ The caller picks the traceparent and reuses the same one for every request ==
