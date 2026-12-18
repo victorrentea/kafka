@@ -6,7 +6,7 @@ participant "App C" as C
 participant "App D" as D
 
 hnote over A, D: <back:yellow>4bf9</back> - trace-id of the entire flow
-[-> A++ #lightgreen: GET /start\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>a1</back>
+[-> A++ #lightgreen: Request\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>a1</back>
 hnote over A: span <back:lightblue>b2</back>
 A-->>B++ #lightgreen: Message {..}\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>b2</back>
 deactivate A
@@ -14,7 +14,7 @@ hnote over B: span <back:lightblue>c3</back>
 B-->>C++ #lightgreen: Message {..}\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>c3</back>
 deactivate B
 hnote over C: span <back:lightblue>d4</back>
-C->D++ #lightgreen: GET /downstream\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>d4</back>
+C->D++ #lightgreen: Request\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>d4</back>
 deactivate C
 hnote over D: span <back:lightblue>e5</back>
 deactivate D
