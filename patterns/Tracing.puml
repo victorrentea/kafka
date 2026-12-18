@@ -5,12 +5,15 @@ participant Kafka
 participant "App B" as B
 participant "App C" as C
 
-[-> A++ #lightgreen: GET /start\ntraceparent: <back:yellow>4bf9</back>-a1
-A-->>Kafka: Message {..}\nheader traceparent: <back:yellow>4bf9</back>-b2
+[-> A++ #lightgreen: GET /start\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>a1</back>
+hnote over A: span <back:lightblue>b2</back>
+A-->>Kafka: Message {..}\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>b2</back>
 deactivate A
 
-Kafka-->>B++ #lightgreen: Message {..}\nheader traceparent: <back:yellow>4bf9</back>-b2
-B->C++ #lightgreen: GET /downstream\ntraceparent: <back:yellow>4bf9</back>-c3
+Kafka-->>B++ #lightgreen: Message {..}\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>b2</back>
+hnote over B: span <back:lightblue>c3</back>
+B->C++ #lightgreen: GET /downstream\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>c3</back>
+hnote over C: span <back:lightblue>d4</back>
 C-->B--
 deactivate B
 
@@ -18,10 +21,10 @@ hnote over A, C: every log line of A, B and C carries trace_id=<back:yellow>4bf9
 
 'last
 note across
-<b>W3C Trace Context</b> (used by OpenTelemetry): <i>traceparent = <back:yellow>trace-id</back> - parent span-id</i> (simplified here; the real one is longer)
-the <back:yellow>trace-id</back> stays the same end-to-end; every hop (HTTP call, message sent) starts a new span, whose id becomes the next parent
-<b>Zero-code</b>: run each app with the OpenTelemetry auto-instrumentation agent ⇒ it adds the header to outgoing HTTP calls and Kafka messages
-and picks it up from incoming ones - no code change; spans go to Jaeger / Tempo / Zipkin, trace_id goes into the logs (MDC)
+<b>W3C Trace Context</b> (used by OpenTelemetry): <i>traceparent = <back:yellow>trace-id</back> - <back:lightblue>parent span-id</back></i> (simplified here; the real one is longer)
+the <back:yellow>trace-id</back> stays the same end-to-end; each app works in its own <back:lightblue>span</back>, whose id it sends as the parent of the next hop
+<b>Zero-code</b>: run each app with the OpenTelemetry auto-instrumentation ⇒ it adds the header to outgoing HTTP calls and messages
+and picks it up from incoming ones - no code change; spans go to Jaeger / Tempo / Zipkin, the trace-id goes into every log line
 [[https://opentelemetry.io/docs/zero-code/ OpenTelemetry zero-code instrumentation]]
 end note
 @enduml
