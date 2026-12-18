@@ -5,23 +5,23 @@ participant Kafka
 participant "App B" as B
 participant "App C" as C
 
-[-> A++ #lightgreen: GET /start\ntraceparent: 00-<back:yellow>4bf9…4736</back>-00f0…02b7-01
-A-->>Kafka: Message {..}\nheader traceparent: 00-<back:yellow>4bf9…4736</back>-53ce…929d-01
+[-> A++ #lightgreen: GET /start\ntraceparent: <back:yellow>4bf9</back>-a1
+A-->>Kafka: Message {..}\nheader traceparent: <back:yellow>4bf9</back>-b2
 deactivate A
 
-Kafka-->>B++ #lightgreen: Message {..}\nheader traceparent: 00-<back:yellow>4bf9…4736</back>-53ce…929d-01
-B->C++ #lightgreen: GET /downstream\ntraceparent: 00-<back:yellow>4bf9…4736</back>-b7ad…6b71-01
+Kafka-->>B++ #lightgreen: Message {..}\nheader traceparent: <back:yellow>4bf9</back>-b2
+B->C++ #lightgreen: GET /downstream\ntraceparent: <back:yellow>4bf9</back>-c3
 C-->B--
 deactivate B
 
-hnote over A, C: every log line of A, B and C carries trace_id=<back:yellow>4bf9…4736</back> ⇒ search one id, see the whole flow
+hnote over A, C: every log line of A, B and C carries trace_id=<back:yellow>4bf9</back> ⇒ search one id, see the whole flow
 
 'last
 note across
-<b>W3C Trace Context</b> (used by OpenTelemetry): <i>traceparent: version - <back:yellow>trace-id</back> (16 bytes) - parent span-id (8 bytes) - flags (01 = sampled)</i>
+<b>W3C Trace Context</b> (used by OpenTelemetry): <i>traceparent = <back:yellow>trace-id</back> - parent span-id</i> (simplified here; the real one is longer)
 the <back:yellow>trace-id</back> stays the same end-to-end; every hop (HTTP call, message sent) starts a new span, whose id becomes the next parent
-<b>Zero-code</b>: start each app with <i>-javaagent:opentelemetry-javaagent.jar</i> ⇒ it adds the header to outgoing HTTP calls and Kafka messages
+<b>Zero-code</b>: run each app with the OpenTelemetry auto-instrumentation agent ⇒ it adds the header to outgoing HTTP calls and Kafka messages
 and picks it up from incoming ones - no code change; spans go to Jaeger / Tempo / Zipkin, trace_id goes into the logs (MDC)
-[[https://opentelemetry.io/docs/zero-code/java/agent/ OpenTelemetry zero-code Java agent]]
+[[https://opentelemetry.io/docs/zero-code/ OpenTelemetry zero-code instrumentation]]
 end note
 @enduml
