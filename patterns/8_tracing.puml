@@ -1,8 +1,0 @@
-@startuml
-title Tracing
-hide footbox
-
-->A:call {..} \nTrace-Id:42 (header)
-A-->B: Message {..} \nTrace-Id:42 (header)
-B->:calls \nTrace-Id:42 (header)
-@enduml
