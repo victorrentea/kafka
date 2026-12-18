@@ -1,0 +1,32 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant Caller
+participant "App A" as A
+participant Worker as W
+
+== ① Fan-out: one trace, two requests ==
+A-->>W: <font color=purple>ProcessFiles(file1) traceId=<back:yellow>T1</back>
+A-->>W: <font color=purple>ProcessFiles(file2) traceId=<back:yellow>T1</back>
+W-->>A: <font color=green>FilesProcessed traceId=<back:yellow>T1</back>
+W-->>A: <font color=green>FilesProcessed traceId=<back:yellow>T1</back>
+hnote over A, W #pink: App A: load parked flow by <back:yellow>T1</back> ⇒ 2 rows\n<b>Which reply resumes which flow?</b>
+
+== ② Worker loses / restarts the trace ==
+A-->>W: <font color=purple>ProcessFiles traceId=<back:yellow>T1</back>
+hnote over W: reply goes out on a new trace T9:\n• on purpose: ~1h job, span link to T1\n• misconfig: T1 not propagated to their thread pool
+W-->>A: <font color=green>FilesProcessed traceId=<back:lightblue>T9</back>
+hnote over A, W #pink: App A: load parked flow by <back:lightblue>T9</back> ⇒ nothing ❌\n<b>Flow stuck forever, silently</b>\ntheir tracing config now breaks YOUR business flow
+
+== ③ The caller picks the traceparent and reuses the same one for every request ==
+Caller-->>A: <font color=purple>ExportFiles(order A) traceparent=<back:yellow>T1</back>
+A-->>W: <font color=purple>ProcessFiles(order A) traceId=<back:yellow>T1</back>
+Caller-->>A: <font color=red>ExportFiles(order B) traceparent=<back:yellow>T1</back> (same!)
+A-->>W: <font color=purple>ProcessFiles(order B) traceId=<back:yellow>T1</back>
+hnote over A: DB: parked flows A and B\nboth under key <back:yellow>T1</back>
+hnote over Caller: why? hardcoded header,\ncontext reused in a batch loop,\nor a malicious caller
+W-->>A: <font color=green>FilesProcessed(order A) traceId=<back:yellow>T1</back>
+hnote over Caller, W #pink: <b>Order A's reply may resume flow B ⇒ wrong data, wrong place</b>\nuntrusted, caller-chosen input used as the key to load your parked state
+
+'last
+hnote over Caller, W #orange: <b>Fix</b>: own correlationId (UUID per request) in the payload - keep traceId for observability only
+@enduml
