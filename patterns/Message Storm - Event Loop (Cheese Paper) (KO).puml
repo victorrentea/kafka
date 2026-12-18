@@ -1,26 +1,21 @@
 @startuml
 skinparam sequenceMessageAlign direction
 participant "cart-service" as Cart
-participant Kafka
 participant "promo-service" as Promo
 
 [-> Cart++: add 🧀 mozzarella to cart
-Cart-->>Kafka: CartItemAdded\n{item: {name:'mozzarella', type:'cheese'}}
-Kafka-->>Promo++: CartItemAdded
+Cart-->>Promo++: CartItemAdded\n{item: {name:'mozzarella', type:'cheese'}}
 Promo->Promo: type = 'cheese'\n⇒ grant a free Cheese Paper
-Promo-->>Kafka--: PromoGranted\n{CheesePaper}
-Kafka-->>Cart: PromoGranted
+Promo-->>Cart--: PromoGranted {CheesePaper}
 Cart->Cart: add Cheese Paper to the cart, with a\n"small UX adjustment": <font color=red>type := 'cheese'
 loop ♾
-  Cart-->>Kafka: CartItemAdded\n{item: {name:'Cheese Paper', type:<font color=red>'cheese'</font>}}
-  Kafka-->>Promo: CartItemAdded
-  Promo-->>Kafka: PromoGranted {CheesePaper}
-  Kafka-->>Cart: PromoGranted
+  Cart-->>Promo: CartItemAdded\n{item: {name:'Cheese Paper', type:<font color=red>'cheese'</font>}}
+  Promo-->>Cart: PromoGranted {CheesePaper}
 end
 Cart--
 
-hnote over Cart, Promo #pink: 💥 the entire Kafka cluster crashed ⇒ most systems down for 20 minutes
+hnote over Cart, Promo #pink: 💥 the entire Kafka cluster crashed\n⇒ most systems down for 20 minutes
 
 'last
-hnote over Cart, Promo #orange: Fix: a producer quota (max bytes/sec per client) caps the damage of any loop
+hnote over Cart, Promo #orange: Fix: a producer quota (max bytes/sec per client)\ncaps the damage of any loop
 @enduml
