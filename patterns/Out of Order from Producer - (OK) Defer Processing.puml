@@ -1,5 +1,5 @@
 @startuml
-participant Client
+participant "Client(s)" as Client
 participant P1
 participant P2
 queue Topic
