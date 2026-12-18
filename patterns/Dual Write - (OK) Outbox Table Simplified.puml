@@ -1,5 +1,4 @@
 @startuml
-title Atomic (SQL + Send)
 hide footbox
 participant P
 database SQL
