@@ -1,10 +1,12 @@
 @startuml
 hide footbox
+participant Producer as P
+participant Broker as B
 
-->P:import XXL file
-loop x 10.000.000
-P->B: M
+[-> P++: import XXL batch file\n1 GB, 1,000,000 rows
+loop 10,000,000 messages (10 per row)
+  P->B: M
 end
-
+P--
+hnote over B #pink: a storm of messages floods the broker\n⇒ every consumer downstream lags
 @enduml
-
