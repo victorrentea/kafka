@@ -70,8 +70,8 @@
            align-items: center; padding: 16px; cursor: pointer; }
   #stage.done { cursor: default; }
   #msg { color: var(--muted); margin-top: 40px; }
-  #board { position: relative; max-width: 100%; }   /* the diagram; the finish flag sits on its bottom-right corner */
-  #finish { position: absolute; right: 6px; bottom: 2px; line-height: 1; pointer-events: none; font-size: 37px; color: var(--finish); font-weight: 600;
+  #board { position: relative; max-width: 100%; padding-bottom: 40px; }   /* the diagram; the finish flag sits just below its bottom-right corner */
+  #finish { position: absolute; right: -5px; bottom: 0; line-height: 1; pointer-events: none; font-size: 37px; color: var(--finish); font-weight: 600;
             opacity: 0; transition: opacity .4s; visibility: hidden; }
   #stage.done #finish { opacity: 1; visibility: visible; }
   #stage svg { user-select: text; cursor: default; display: block; }
@@ -93,7 +93,7 @@
   <a id="nextDiagram" title="Next diagram">⟩</a>
 </header>
 <main id="stage"><div id="board"><div id="finish" title="The end">🏁</div></div><div id="msg">Loading…</div></main>
-<footer>click · wheel ↓ · → · space · page-down: next step &nbsp;|&nbsp; wheel ↑ · ← · page-up: back &nbsp;|&nbsp; R / Home: restart &nbsp;|&nbsp; End: show all &nbsp;|&nbsp; ⌘ Enter: full screen</footer>
+<footer>click · → · space · page-down · wheel ↓ (no scrollbar): next step &nbsp;|&nbsp; ← · backspace · page-up · wheel ↑: back &nbsp;|&nbsp; R / Home: restart &nbsp;|&nbsp; End: show all &nbsp;|&nbsp; ⌘ Enter: full screen</footer>
 </div>
 <script src="diagrams.js"></script>
 <script>
@@ -573,7 +573,7 @@ $('stage').addEventListener('click', e => {
 });
 let stepBeforeClick;   // a double-click selects a word: take back the step its first click made
 $('stage').addEventListener('dblclick', () => diagram && animating() && stepBeforeClick != null && diagram.go(stepBeforeClick, false));
-// mouse wheel / trackpad over the diagram: down = next step, up = back (one step per gesture)
+// mouse wheel / trackpad over the diagram: down = next step, up = back (one step per gesture), unless it scrolls
 let wheelSum = 0, wheelAt = 0;
 $('stage').addEventListener('scroll', () => { diagram?.repin(); savePos(); });
 function savePos() {   // a refresh (same tab) resumes this diagram at the same step and scroll
@@ -581,6 +581,8 @@ function savePos() {   // a refresh (same tab) resumes this diagram at the same 
 }
 $('stage').addEventListener('wheel', e => {
   if (!diagram || e.ctrlKey || !animating()) return;   // ctrl+wheel = browser zoom
+  const stage = $('stage');
+  if (stage.scrollHeight > stage.clientHeight + 1) return;   // a scrollbar: the wheel scrolls it (step with click/keys)
   e.preventDefault();
   const now = performance.now();
   if (now - wheelAt < 400) return;   // a trackpad flick fires dozens of events: take one step, then pause
