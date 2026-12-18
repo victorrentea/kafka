@@ -11,14 +11,14 @@ hnote over DB #DarkOrange: orange = transaction
 activate Api
 '&
 Api->DB++ #DarkOrange: UPDATE SIM SET active=true WHERE id=7
-Api->DB: INSERT INTO OUTBOX (message:M1, status:PENDING, <back:yellow>ik:uuid()</back>)
+Api->DB: INSERT INTO OUTBOX\n(message:M1, status:PENDING, <back:yellow>ik:uuid()</back>)
 deactivate DB
 deactivate Api
 hnote over DB: M1 PENDING
 
 == @Scheduled every 500 ms (🤔 adds latency) ==
 activate P1 #lightgreen
-P1->DB++ #DarkOrange: <font color=green>SELECT * FROM OUTBOX\n<font color=green>WHERE status='PENDING'\n<font color=green>LIMIT 50\n<font color=green>FOR UPDATE\n<font color=green>SKIP LOCKED
+P1->DB++ #DarkOrange: <font color=green>SELECT * FROM OUTBOX\n<font color=green>WHERE status='PENDING'\n<font color=green>LIMIT 50\n<font color=green>FOR UPDATE SKIP LOCKED
 DB-->P1: <font color=green>M1 <&lock-locked>
 activate P2 #lightblue
 P2->DB: <font color=blue>SELECT … FOR UPDATE SKIP LOCKED
@@ -41,7 +41,7 @@ end
 deactivate P1
 
 == Watchdog @Scheduled every 60 s: retry hung sends ==
-P2->DB++ #DarkOrange: UPDATE OUTBOX\nSET status=PENDING\nWHERE status=RUNNING\nAND running_since < now()-5min\n<font color=gray>-- enough for the longest conceivable call (eg. 3 × timeout)
+P2->DB++ #DarkOrange: UPDATE OUTBOX\nSET status=PENDING\nWHERE status=RUNNING\nAND running_since < now()-5min\n<font color=gray>-- reasonably longer than the call timeout
 deactivate DB
 ||10||
 hnote over DB: M1 PENDING
