@@ -18,7 +18,7 @@ A->QS: copy of M1
 
 QB->B1++ #lightgreen: <font color=green>M1
 hnote over B1, B2: competing consumers on one queue (anycast)
-hnote over B1: prefetch: up to 1 MiB of messages\nwait in each consumer's buffer
+hnote over B1: prefetch: up to 1 MB of messages\nwait in each consumer's buffer
 B1->B1: <font color=green>process
 B1->QB--: <font color=green>ACK M1
 hnote over QB #lightgreen: M1 deleted from the queue: no offset, no replay\n(unlike Kafka's log)
@@ -30,7 +30,7 @@ S->QS--: <font color=blue>ACK M1
 note across
 <b>Artemis vs Kafka</b>: the broker tracks every message per queue (delivered, acked, delivery count), Kafka only an offset per partition
 • order is kept per queue only with a single consumer - or with message groups (JMSXGroupID=simId), like a Kafka key
-• a slow consumer sits on its prefetched messages (consumerWindowSize, default 1 MiB): lower it for slow/fair processing
+• a slow consumer sits on its prefetched messages (consumerWindowSize, default 1 MB): lower it for slow/fair processing
 • acked ⇒ gone: to re-read history (replay, a new consumer catching up) you need Kafka
 end note
 @enduml
