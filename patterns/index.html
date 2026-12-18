@@ -70,10 +70,10 @@
            align-items: center; padding: 16px; cursor: pointer; }
   #stage.done { cursor: default; }
   #msg { color: var(--muted); margin-top: 40px; }
-  #board { position: relative; max-width: 100%; padding-bottom: 40px; }   /* the diagram; the finish flag sits just below its bottom-right corner */
-  #finish { position: absolute; right: -5px; bottom: 0; line-height: 1; pointer-events: none; font-size: 37px; color: var(--finish); font-weight: 600;
+  #board { position: relative; max-width: 100%; }   /* the diagram; the finish flag sits on its bottom-right corner, translucent */
+  #finish { position: absolute; right: 6px; bottom: 2px; line-height: 1; pointer-events: none; font-size: 37px; color: var(--finish); font-weight: 600;
             opacity: 0; transition: opacity .4s; visibility: hidden; }
-  #stage.done #finish { opacity: 1; visibility: visible; }
+  #stage.done #finish { opacity: .5; visibility: visible; }
   #stage svg { user-select: text; cursor: default; display: block; }
   #stage svg { height: auto !important; max-width: 100%; filter: var(--svg-filter); background: var(--svg-bg) !important; }
   .col:fullscreen { background: var(--bg); }   /* ⌘/Ctrl+Enter: title + diagram only */
