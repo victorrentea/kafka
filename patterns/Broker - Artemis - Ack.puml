@@ -6,8 +6,8 @@ participant "orders\n«multicast address»" as A
 participant "billing\n«queue»" as QB
 participant "shipping\n«queue»" as QS
 end box
-participant "Billing\ninstance 1" as B1
-participant "Billing\ninstance 2" as B2
+participant "Billing\nThread 1" as B1
+participant "Billing\nThread 2" as B2
 participant "Shipping" as S
 
 P->A++: send M1 (durable)
