@@ -50,7 +50,8 @@
         background: var(--nav-bg); padding: 10px 0; font-size: 13px; }
   nav .head { padding: 4px 14px 10px; font-weight: 600; font-size: 14px; position: sticky; top: -10px;
               background: var(--nav-bg); border-bottom: 1px solid var(--line); margin-top: -10px; padding-top: 14px; }
-  #search { display: block; width: 100%; margin-top: 8px; padding: 4px 8px; font: inherit; font-weight: normal; font-size: 13px;
+  nav .titlebar { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  #search { flex: 1; min-width: 0; padding: 4px 8px; font: inherit; font-weight: normal; font-size: 13px;
             border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
   nav .opts { display: flex; align-items: center; justify-content: space-between; margin-top: 8px;
               font-weight: normal; font-size: 13px; color: var(--nav-fg); }
@@ -98,9 +99,9 @@
 </style>
 </head>
 <body>
-<nav id="nav"><div class="head">Messaging patterns
-  <input id="search" type="search" placeholder="Search all diagrams (typos ok)…" autocomplete="off">
-  <div class="opts"><label>Solutions <input type="checkbox" id="solutions"></label><label>Animate <input type="checkbox" id="animate"></label><button id="clearSeen" title="Close all the eyes (forget which diagrams you looked at)"><svg viewBox="0 0 24 16"><path d="M2 8s4-6 10-6 10 6 10 6-4 6-10 6S2 8 2 8z"/><circle cx="12" cy="8" r="2.6"/></svg>clear</button><button id="theme"></button></div>
+<nav id="nav"><div class="head"><div class="titlebar">Messaging patterns
+  <input id="search" type="search" placeholder="Search" autocomplete="off"></div>
+  <div class="opts"><label>✅ Solutions <input type="checkbox" id="solutions"></label><label>Animate <input type="checkbox" id="animate"></label><button id="clearSeen" title="Close all the eyes (forget which diagrams you looked at)"><svg viewBox="0 0 24 16"><path d="M2 8s4-6 10-6 10 6 10 6-4 6-10 6S2 8 2 8z"/><circle cx="12" cy="8" r="2.6"/></svg>clear</button><button id="theme"></button></div>
 </div></nav>
 <div class="col">
 <header>
