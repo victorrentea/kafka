@@ -20,8 +20,10 @@ QB->B1++ #lightgreen: <font color=green>M1
 hnote over B1, B2: competing consumers on one queue (anycast)
 hnote over B1: prefetch: up to 1 MB of messages\nwait in each consumer's buffer
 B1->B1: <font color=green>process
-B1->QB--: <font color=green>ACK M1
-hnote over QB #lightgreen: M1 deleted from the queue\n(unlike Kafka's log)
+B1->QB++ #lightgreen: <font color=green>ACK M1
+deactivate B1
+QB->QB: <font color=green>delete(M1)
+deactivate QB
 
 QS->S++ #lightblue: <font color=blue>M1
 S->QS--: <font color=blue>ACK M1
