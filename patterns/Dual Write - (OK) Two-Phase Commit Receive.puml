@@ -1,0 +1,12 @@
+@startuml
+hide footbox
+queue "B\n(Artemis)" as B
+participant C
+database SQL
+
+group XA (JTA) transaction
+    B->C: M
+    C->SQL: update(s)
+    C->B: Ack M
+end
+@enduml
