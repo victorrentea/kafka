@@ -17,7 +17,7 @@ A->QB: copy of M1
 A->QS: copy of M1
 
 QB->B1++ #lightgreen: <font color=green>M1
-hnote over B1, B2: competing consumers on one queue (anycast):\nonly one instance gets M1, the next message may go to the other
+hnote over B1, B2: competing consumers on one queue (anycast)
 hnote over B1: prefetch: up to 1 MiB of messages\nwait in each consumer's buffer
 B1->B1: <font color=green>process
 B1->QB--: <font color=green>ACK M1
