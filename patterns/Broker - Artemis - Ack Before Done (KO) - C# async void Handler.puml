@@ -8,16 +8,16 @@ participant "Thread Pool" as P
 hnote over H: consumer.Listener += <b>async</b> msg => await ProcessAsync(msg);\n⇒ an <b>async void</b> method: the caller cannot await it
 
 Q->L: M1
+L->Q: ACK M1 (AutoAcknowledge: before OnMessage is even called)
 L->H++: OnMessage(M1)
 H->P++ #lightgreen: <font color=green>await ProcessAsync(M1)
 H-->L--: returns at the first await
-L->Q: ACK M1 (AutoAcknowledge: the callback returned)
 
 Q->L: M2
+L->Q: ACK M2
 L->H++: OnMessage(M2)
 H->P++ #lightblue: <font color=blue>await ProcessAsync(M2)
 H-->L--: returns at once
-L->Q: ACK M2
 
 Q->L: M3, M4 … M1000
 L->Q: ACK M3, M4 … M1000
