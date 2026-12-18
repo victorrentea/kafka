@@ -14,9 +14,9 @@ A1-->>Broker: <font color=blue>ProcessFiles {correlationId:42}
 A1--
 hnote over A1: nobody is blocked waiting:\nthe flow is parked in the DB
 
-Broker-->>W++: <font color=blue>ProcessFiles {correlationId:42}
+Broker-->>W++: <font color=blue>«request»\n<font color=blue>ProcessFiles {correlationId:42}
 hnote over W: ⏱️ ~1 hour
-W-->>Broker--: <font color=green>FilesProcessed {correlationId:42}
+W-->>Broker--: <font color=green>«reply»\n<font color=green>FilesProcessed {correlationId:42}
 
 hnote over Broker: one consumer group for all instances\n⇒ any single one gets it
 Broker-->>A2++: <font color=green>FilesProcessed {correlationId:42}
