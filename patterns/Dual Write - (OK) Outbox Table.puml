@@ -19,8 +19,10 @@ hnote over DB: M1 PENDING
 activate P1 #lightgreen
 P1->DB++ #DarkOrange: <font color=green>SELECT * FROM OUTBOX\n<font color=green>WHERE status='PENDING'\n<font color=green>LIMIT 50\n<font color=green>FOR UPDATE\n<font color=green>SKIP LOCKED
 DB-->P1: <font color=green>M1 <&lock-locked>
+activate P2 #lightblue
 P2->DB: <font color=blue>SELECT … FOR UPDATE SKIP LOCKED
 DB-->P2: <font color=blue>nothing (M1 is locked)
+deactivate P2
 P1->DB: <font color=green>UPDATE SET status=RUNNING, running_since=now()
 deactivate DB
 '&
