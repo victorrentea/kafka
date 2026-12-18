@@ -1,6 +1,6 @@
 @startuml
 skinparam sequenceMessageAlign direction
-participant Client
+participant "Report\nRequests" as R
 queue "Q\n(Artemis)\npriority queue" as Q
 participant "Downloader\n(N instances)" as D
 participant "Upstream Registry (USA)\n400 KB/s 🐢" as U
@@ -8,8 +8,10 @@ participant "Upstream Registry (USA)\n400 KB/s 🐢" as U
 hnote over Q #lightgray: pending:\nR1.file3 … R1.file100 <b>@1</b>
 D->U: GET R1.file2 <font color=gray>(in flight, 2 min)
 
-Client->Q: <font color=red>GenerateReport R2 <b>@9</b> (max)
-hnote over Client: R2's real priority is unknown\nuntil its manifest is read ⇒ go first
+D->R: <font color=gray>@Scheduled</font> any report request pending?
+R-->D: <font color=red>R2
+D->Q: <font color=red>GenerateReport R2 <b>@9</b> (max)
+hnote over R, Q: R2's real priority is unknown\nuntil its manifest is read ⇒ go first
 
 U-->D: R1.file2
 D->Q: Ack R1.file2
