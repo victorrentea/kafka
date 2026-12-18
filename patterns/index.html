@@ -57,11 +57,15 @@
   .ko { background: #f39c12; border-radius: .2em; padding: 0 .08em; }
   nav a:hover { background: var(--hover); }
   nav a { display: flex; align-items: center; gap: 8px; }
-  nav a .eye { margin-left: auto; cursor: pointer; opacity: 0; filter: grayscale(1); transition: opacity .15s; }
-  nav a:hover .eye { opacity: .45; }
-  nav a .eye:hover { opacity: .8; }
-  nav a.seen .eye { opacity: 1; filter: none; }   /* looked at: the eye stays lit */
-  #clearSeen { background: none; border: 0; padding: 0 2px; cursor: pointer; font-size: 12px; color: var(--nav-fg); }
+  nav a .eye { margin-left: auto; cursor: pointer; opacity: 0; display: flex; transition: opacity .15s; }
+  nav a .eye svg, #clearSeen svg { width: 18px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6;
+                                   stroke-linecap: round; stroke-linejoin: round; }
+  nav a .eye .open, nav a.seen .eye .shut { display: none; }
+  nav a.seen .eye .open { display: inline; }
+  nav a:hover .eye { opacity: .6; }
+  nav a .eye:hover, nav a.seen .eye { opacity: 1; }   /* looked at: the eye stays open */
+  #clearSeen { background: none; border: 0; padding: 0 2px; cursor: pointer; font-size: 12px; color: var(--nav-fg);
+               display: flex; align-items: center; gap: 4px; }
   #clearSeen[hidden] { display: none; }
   nav a.cur { background: var(--cur-bg); color: var(--cur-fg); }
   .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -90,7 +94,7 @@
 </head>
 <body>
 <nav id="nav"><div class="head">Messaging patterns
-  <div class="opts"><label>Solutions <input type="checkbox" id="solutions"></label><label>Animate <input type="checkbox" id="animate"></label><button id="clearSeen" title="Clear the eyes marking the diagrams you looked at">👁️ clear</button><button id="theme"></button></div>
+  <div class="opts"><label>Solutions <input type="checkbox" id="solutions"></label><label>Animate <input type="checkbox" id="animate"></label><button id="clearSeen" title="Close all the eyes (forget which diagrams you looked at)"><svg viewBox="0 0 24 16"><path d="M2 8s4-6 10-6 10 6 10 6-4 6-10 6S2 8 2 8z"/><circle cx="12" cy="8" r="2.6"/></svg>clear</button><button id="theme"></button></div>
 </div></nav>
 <div class="col">
 <header>
@@ -160,14 +164,17 @@ function buildNav() {
     a.href = hashOf(f);
     a.innerHTML = `<span>${displayHtml(f)}</span>`;   // one flex item, so the eye goes right
     a.dataset.name = f;
-    a.insertAdjacentHTML('beforeend', '<span class="eye" title="Mark as looked at">👁️</span>');
+    a.insertAdjacentHTML('beforeend', `<span class="eye" title="Looked at? click to toggle">${EYES}</span>`);
     a.classList.toggle('seen', seen.has(f));
     nav.appendChild(a);
   }
   $('clearSeen').hidden = !seen.size;
 }
 
-// eyes: mark the diagrams you already looked at (kept in localStorage); "👁️ clear" forgets them all
+// eyes: mark the diagrams you already looked at (kept in localStorage); "clear" forgets them all.
+// A closed eye shows on hover; click it and it opens and stays open.
+const EYES = '<svg class="shut" viewBox="0 0 24 16"><path d="M2 6s4 5 10 5 10-5 10-5M6 9.5l-1.5 2.5M12 11v3M18 9.5l1.5 2.5"/></svg>'
+           + '<svg class="open" viewBox="0 0 24 16"><path d="M2 8s4-6 10-6 10 6 10 6-4 6-10 6S2 8 2 8z"/><circle cx="12" cy="8" r="2.6"/></svg>';
 const seen = new Set(JSON.parse(localStorage.getItem('kafka-patterns.seen') || '[]'));
 const saveSeen = () => { localStorage.setItem('kafka-patterns.seen', JSON.stringify([...seen])); $('clearSeen').hidden = !seen.size; };
 $('nav').addEventListener('click', e => {
