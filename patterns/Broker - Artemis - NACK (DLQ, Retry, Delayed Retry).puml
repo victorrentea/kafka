@@ -21,6 +21,7 @@ alt works now
 else fails a 3rd time
   C->Q: <font color=red>modified(deliveryFailed)
   Q->DLQ: <font color=red>M - max-delivery-attempts (3) reached
+  Q->C: M2\n<font color=red>❗ order lost (M is in the DLQ)
 end
 deactivate C
 
@@ -39,7 +40,12 @@ note across
 <b>AMQP 1.0 outcomes</b> - demo: <b>artemis-retry</b> / AmqpRetry.java (in-memory broker)
 • <i>reject</i> = poison, never retry
 • <i>modified(deliveryFailed)</i> = I failed, retry (counts towards max-delivery-attempts)
-• the delay is a broker-side address setting (redelivery-delay, optional multiplier),
-  not chosen per message by the consumer
+• the delay is a broker-side address setting (redelivery-delay, optional multiplier), not chosen per message by the consumer
+<b>Best practices</b>
+• set redelivery-delay + multiplier (eg. 1s × 2, max 1 min): a transient error (DB down) gets time to heal
+• keep max-delivery-attempts finite and a DLQ per address (auto-create-dead-letter-resources) - and someone who watches it
+• a poison pill goes to the DLQ instead of blocking the queue; in Kafka it blocks its partition, the client must publish it to a DLT
+• make consumers idempotent: an ack lost after processing ⇒ the message comes again
+• expired messages (TTL) go to the expiry-address the same way
 end note
 @enduml
