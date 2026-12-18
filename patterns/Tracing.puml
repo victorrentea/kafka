@@ -1,23 +1,24 @@
 @startuml
 skinparam sequenceMessageAlign direction
 participant "App A" as A
-participant Kafka
 participant "App B" as B
 participant "App C" as C
+participant "App D" as D
 
 [-> A++ #lightgreen: GET /start\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>a1</back>
 hnote over A: span <back:lightblue>b2</back>
-A-->>Kafka: Message {..}\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>b2</back>
+A-->>B++ #lightgreen: Message {..}\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>b2</back>
 deactivate A
-
-Kafka-->>B++ #lightgreen: Message {..}\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>b2</back>
 hnote over B: span <back:lightblue>c3</back>
-B->C++ #lightgreen: GET /downstream\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>c3</back>
-hnote over C: span <back:lightblue>d4</back>
-C-->B--
+B-->>C++ #lightgreen: Message {..}\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>c3</back>
 deactivate B
+hnote over C: span <back:lightblue>d4</back>
+C->D++ #lightgreen: GET /downstream\n<i>traceparent: <back:yellow>4bf9</back>-<back:lightblue>d4</back>
+deactivate C
+hnote over D: span <back:lightblue>e5</back>
+deactivate D
 
-hnote over A, C: every log line of A, B and C carries trace_id=<back:yellow>4bf9</back> ⇒ search one id, see the whole flow
+hnote over A, D: every log line of A, B, C and D carries trace_id=<back:yellow>4bf9</back> ⇒ search one id, see the whole flow
 
 'last
 note across
