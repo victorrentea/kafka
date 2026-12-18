@@ -1,24 +1,31 @@
 @startuml
 hide footbox
-actor Client
+participant "Load\nBalancer" as LB
 participant "Producer\nInstance 1" as P1
 participant "Producer\nInstance 2" as P2
-
-hnote over Client: a) sends initial time\nas request header
-
-Client-[#green]>P1: <font color=green>Request1\ntime: 10:00
+participant Clock
+participant Network
+participant Topic
+hnote over Clock: a) in-memory (local clock: ⚠️ skew between machines)\nb) Redis (TIME)\n<font color=green>c) stamped by the caller
+[-[#green]> LB: <font color=green>Request1
+'&
+LB-[#green]>P1: <font color=green>c) at:10:00
 activate P1 #lightgreen
-hnote over P1: b) samples time ASAP
+P1->Clock: now() - ASAP
+P1<--Clock: 10:00
 P1-[#green]>Network: call (200ms)
 activate Network #lightgreen
-Client-[#blue]>P2: Request2\ntime: 10:01
+[-[#blue]> LB: <font color=blue>Request2
+'&
+LB-[#blue]>P2: <font color=green>c) at:10:01
 activate P2 #lightblue
-P2-[#blue]>Network:call (50ms)
+P2->Clock: now() - ASAP
+P2<--Clock: 10:01
+P2-[#blue]>Network: call (50ms)
 activate Network #lightblue
 P2<[#blue]--Network--
 Topic<[#blue]-P2--: M2 {observedAt:10:01}
 P1<--Network--
 Topic<[#green]-P1--: M1 {observedAt:10:00}
-
+hnote over Topic: consumers order by observedAt
 @enduml
-
