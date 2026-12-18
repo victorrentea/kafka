@@ -1,5 +1,4 @@
 @startuml
-title Async Command over HTTP
 hide footbox
 'skinparam monochrome reverse
 A->B++: POST /orders
