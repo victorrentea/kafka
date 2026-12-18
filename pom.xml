@@ -21,6 +21,7 @@
         <module>kafka-streams</module>
         <module>debezium</module>
         <module>artemis-amqp-acks</module>
+        <module>artemis-retry</module>
     </modules>
 
     <properties>
