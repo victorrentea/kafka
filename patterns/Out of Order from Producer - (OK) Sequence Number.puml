@@ -3,7 +3,7 @@ hide footbox
 participant "Load\nBalancer" as LB
 participant "Producer\nThread 1" as P1
 participant "Producer\nThread 2" as P2
-hnote over Counter: a) in-memory\nb) remote DB\n<font color=green>c) stamped by the caller
+hnote over Counter: a) in-memory\nb) Redis (INCR)\n<font color=green>c) stamped by the caller
 [-> LB: Request1
 '&
 LB->P1: <font color=green>c) seq:41
