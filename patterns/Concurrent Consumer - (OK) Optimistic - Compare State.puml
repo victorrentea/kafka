@@ -37,4 +37,12 @@ Optimistic locking = detect at write time that someone changed the data since yo
 A version column is just the cheapest way to detect it; comparing the whole state (or a hash of it) under a short lock works too.
 The lock spans only compare + write, never the long processing.
 end note
+hnote over Broker, DB #orange
+<b>+</b> compare only the fields you change ⇒ two flows changing different fields of the same row run in parallel
+   (with one version per row they would collide)
+⚠️ compare every field you <u>read</u>, not just the ones you write: if your new value was computed from a field
+   someone else changed meanwhile, you'd write back a result based on stale data
+⚠️ more work than a version: field by field, child rows, relationships - the ORM won't do it for you
+⚠️ flows changing different subsets of a 60-field entity? a cohesion smell ⇒ consider splitting it into separate entities
+end note
 @enduml
