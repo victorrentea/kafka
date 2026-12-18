@@ -9,7 +9,7 @@ participant "Worker\nSystem" as W
 Client->A1++: request
 A1->A1: correlationId = 42\nremember 42 → this waiting call (in memory)
 A1->Broker: <font color=blue>Request {correlationId:42}
-hnote over A1: the thread waits, with a timeout\n(virtual thread: ~1 KB)
+hnote over A1: the thread waits
 
 Broker->W++: <font color=blue>Request {correlationId:42}
 hnote over W: ⏱️ minutes
