@@ -32,9 +32,12 @@ alt 💥 app crashes after sending M1, before storing the offset
 end
 
 note across
-<b>vs Debezium in Kafka Connect</b>: no Kafka Connect cluster to run - just a library (debezium-embedded) in your app;
-the target is anything your code can call, not only Kafka; offsets in a file or in a table of your own DB
-<b>Price</b>: a replication slot serves one reader ⇒ with N instances of the app, only one may run the engine (leader election, e.g. ShedLock)
-your code does what Kafka Connect did: error handling, retries, metrics; app down ⇒ nothing is sent and the WAL piles up on disk
+<b>vs Debezium in Kafka Connect</b>: no Kafka Connect cluster to run -
+just a library (debezium-embedded) in your app; the target is anything your code can call,
+not only Kafka; offsets in a file or in a table of your own DB
+<b>Price</b>: a replication slot serves one reader ⇒ with N instances of the app,
+only one may run the engine (leader election, e.g. ShedLock);
+your code does what Kafka Connect did: error handling, retries, metrics;
+app down ⇒ nothing is sent and the WAL piles up on disk
 end note
 @enduml

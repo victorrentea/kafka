@@ -30,10 +30,15 @@ alt 💥 Debezium crashes after sending M1, before storing the offset
 end
 
 note across
-<b>What CDC saves you from writing</b> (vs Outbox Table): no @Scheduled poller, no SELECT … FOR UPDATE SKIP LOCKED,
-no PENDING/RUNNING status, no watchdog, no DELETE after send (OUTBOX rows can be cleaned up anytime: the WAL already has them); changes leave in commit order, within ms (no 500 ms poll)
-<b>Price</b>: run Kafka Connect + Debezium; Postgres wal_level=logical + a replication slot (if Debezium stays down, the WAL piles up on disk)
-<b>Variant</b>: skip the OUTBOX table - capture the SIM table itself ⇒ CUD event {op:"u", before, after} on topic dbserver1.public.sim
-⚠️ but then you publish your DB schema: consumers grow coupled to your tables, so you can no longer refactor them freely
+<b>What CDC saves you from writing</b> (vs Outbox Table): no @Scheduled poller,
+no SELECT … FOR UPDATE SKIP LOCKED, no PENDING/RUNNING status, no watchdog, no DELETE after send
+(OUTBOX rows can be cleaned up anytime: the WAL already has them);
+changes leave in commit order, within ms (no 500 ms poll)
+<b>Price</b>: run Kafka Connect + Debezium; Postgres wal_level=logical + a replication slot
+(if Debezium stays down, the WAL piles up on disk)
+<b>Variant</b>: skip the OUTBOX table - capture the SIM table itself
+⇒ CUD event {op:"u", before, after} on topic dbserver1.public.sim
+⚠️ but then you publish your DB schema: consumers grow coupled to your tables,
+so you can no longer refactor them freely
 end note
 @enduml
