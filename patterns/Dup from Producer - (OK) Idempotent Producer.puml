@@ -3,21 +3,21 @@ hide footbox
 participant "Producer\n(1 thread)" as KProducer
 participant "Kafka Broker" as KBroker
 
-KProducer->KProducer: producer_id=uuid()\nseq=0
+KProducer->KProducer: producer_uuid=uuid()\nseq=0
 
 ->KProducer++: send M1
 KProducer->KProducer: seq++
-KProducer->KBroker++: M1{...}\nIdempotency-Key: producer_id,seq:1
+KProducer->KBroker++: M1{...}\nIdempotency-Key: producer_uuid,seq:1
 KBroker--
 KBroker->:M1
 hnote over KProducer: timeout before\nreceiving an ACK
-KProducer->KBroker++: M1{...}\nIdempotency-Key: producer_id,seq:1
+KProducer->KBroker++: M1{...}\nIdempotency-Key: producer_uuid,seq:1
 hnote over KBroker: ignore duplicate by\nIdempotency-Key
 KProducer<-KBroker--:ACK
 KProducer--
 ->KProducer++: send M2
 KProducer->KProducer: seq++
-KProducer->KBroker++: M2{...}\nIdempotency-Key: producer_id,seq:2
+KProducer->KBroker++: M2{...}\nIdempotency-Key: producer_uuid,seq:2
 KProducer<-KBroker--:ACK
 KBroker->:M2
 @enduml
