@@ -19,11 +19,11 @@ Thread2--
 
 'last
 hnote over Broker, Thread2 #orange
-<b>Problems of acking before the work is done</b>
+<b>Problems:</b>
 ❌ a crash after the ack ⇒ the message is lost
-🔀 messages wait in the pool's queue for a free thread ⇒ the processing order gets scrambled
-🌊 no back-pressure on the broker: it keeps pumping messages into the in-memory queue ⇒ OutOfMemoryError
-💀 when the app dies, every message waiting in that queue is lost too ⇒ which ones did I miss?
+⚔️ messages wait in the pool's queue ⇒ concurrent processing of messages in the same partition
+💥 no back-pressure on the broker ⇒ floods the in-memory queue ⇒ OutOfMemoryError
+💀 when the app dies, every message waiting in the queue is lost too
 end note
 box "Thread Pool"
 participant Thread1
