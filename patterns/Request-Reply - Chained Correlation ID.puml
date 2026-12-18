@@ -1,0 +1,27 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant "App A" as A
+participant "App B" as B
+database "B's DB" as DB
+participant "App C" as C
+
+A-->>B++ #lightgreen: <font color=purple>«request» ExportFiles {correlationId:<back:yellow>7</back>}
+B->B: needs App C for part of the work\n⇒ <b>new</b> correlationId <back:lightblue>42</back>
+B->DB: store: incoming <back:yellow>7</back> (reply to A) ⇄ outgoing <back:lightblue>42</back>
+B-->>C: <font color=purple>«request» ProcessFiles {correlationId:<back:lightblue>42</back>}
+deactivate B
+hnote over B: thread released, flow parked
+
+C-->>B++ #lightgreen: <font color=green>«reply» FilesProcessed {correlationId:<back:lightblue>42</back>}
+B->DB: load by <back:lightblue>42</back> ⇒ reply to <back:yellow>7</back>
+B-->>A: <font color=green>«reply» FilesExported {correlationId:<back:yellow>7</back>}
+deactivate B
+
+'last
+note across
+<b>Chained correlation IDs</b>: a handler that needs another request-reply creates its own correlationId,
+and remembers the link incoming ⇄ outgoing, to answer with the right one when the reply comes back.
+Why not forward the caller's <back:yellow>7</back>? You'd have to trust every caller to send unique ids.
+The traceId still flows along through all hops, for observability only.
+end note
+@enduml
