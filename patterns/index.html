@@ -56,6 +56,13 @@
           white-space: nowrap; line-height: 18px; }
   .ko { background: #f39c12; border-radius: .2em; padding: 0 .08em; }
   nav a:hover { background: var(--hover); }
+  nav a { display: flex; align-items: center; gap: 8px; }
+  nav a .eye { margin-left: auto; cursor: pointer; opacity: 0; filter: grayscale(1); transition: opacity .15s; }
+  nav a:hover .eye { opacity: .45; }
+  nav a .eye:hover { opacity: .8; }
+  nav a.seen .eye { opacity: 1; filter: none; }   /* looked at: the eye stays lit */
+  #clearSeen { background: none; border: 0; padding: 0 2px; cursor: pointer; font-size: 12px; color: var(--nav-fg); }
+  #clearSeen[hidden] { display: none; }
   nav a.cur { background: var(--cur-bg); color: var(--cur-fg); }
   .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   @media (max-width: 800px) { nav { display: none; } }
@@ -83,7 +90,7 @@
 </head>
 <body>
 <nav id="nav"><div class="head">Messaging patterns
-  <div class="opts"><label>Solutions <input type="checkbox" id="solutions"></label><label>Animate <input type="checkbox" id="animate"></label><button id="theme"></button></div>
+  <div class="opts"><label>Solutions <input type="checkbox" id="solutions"></label><label>Animate <input type="checkbox" id="animate"></label><button id="clearSeen" title="Clear the eyes marking the diagrams you looked at">👁️ clear</button><button id="theme"></button></div>
 </div></nav>
 <div class="col">
 <header>
@@ -151,11 +158,33 @@ function buildNav() {
     }
     const a = document.createElement('a');
     a.href = hashOf(f);
-    a.innerHTML = displayHtml(f);
+    a.innerHTML = `<span>${displayHtml(f)}</span>`;   // one flex item, so the eye goes right
     a.dataset.name = f;
+    a.insertAdjacentHTML('beforeend', '<span class="eye" title="Mark as looked at">👁️</span>');
+    a.classList.toggle('seen', seen.has(f));
     nav.appendChild(a);
   }
+  $('clearSeen').hidden = !seen.size;
 }
+
+// eyes: mark the diagrams you already looked at (kept in localStorage); "👁️ clear" forgets them all
+const seen = new Set(JSON.parse(localStorage.getItem('kafka-patterns.seen') || '[]'));
+const saveSeen = () => { localStorage.setItem('kafka-patterns.seen', JSON.stringify([...seen])); $('clearSeen').hidden = !seen.size; };
+$('nav').addEventListener('click', e => {
+  const eye = e.target.closest('.eye');
+  if (!eye) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const a = eye.closest('a'), name = a.dataset.name;
+  seen.has(name) ? seen.delete(name) : seen.add(name);
+  a.classList.toggle('seen', seen.has(name));
+  saveSeen();
+});
+$('clearSeen').addEventListener('click', () => {
+  seen.clear();
+  document.querySelectorAll('nav a.seen').forEach(a => a.classList.remove('seen'));
+  saveSeen();
+});
 
 function markCurrent() {   // highlight in the sidebar + prev/next among the listed diagrams
   const list = listed(), i = list.indexOf(current);
