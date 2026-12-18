@@ -7,23 +7,23 @@ participant "Our App\ninstance #2" as A2
 database "Our DB" as DB
 participant "Worker\nSystem" as W
 
-R->Broker: <font color=purple>ExportFiles {correlationId:7}
-Broker->A1++: <font color=purple>ExportFiles {correlationId:7}
+R-->>Broker: <font color=purple>ExportFiles {correlationId:7}
+Broker-->>A1++: <font color=purple>ExportFiles {correlationId:7}
 A1->DB: park the flow's data, <b>encrypted</b> 🔒\nunder correlationId 42 (+ reply to 7)
-A1->Broker: <font color=blue>ProcessFiles {correlationId:42}
+A1-->>Broker: <font color=blue>ProcessFiles {correlationId:42}
 A1--
 hnote over A1: nobody is blocked waiting:\nthe flow is parked in the DB
 
-Broker->W++: <font color=blue>ProcessFiles {correlationId:42}
+Broker-->>W++: <font color=blue>ProcessFiles {correlationId:42}
 hnote over W: ⏱️ ~1 hour
-W->Broker--: <font color=green>FilesProcessed {correlationId:42}
+W-->>Broker--: <font color=green>FilesProcessed {correlationId:42}
 
 hnote over Broker: one consumer group for all instances\n⇒ any single one gets it
-Broker->A2++: <font color=green>FilesProcessed {correlationId:42}
+Broker-->>A2++: <font color=green>FilesProcessed {correlationId:42}
 A2->DB: load data by 42
 A2->A2: <b>decrypt</b> 🔓, resume the flow
-A2->Broker--: <font color=purple>FilesExported {correlationId:7}
-Broker->R: <font color=purple>FilesExported {correlationId:7}
+A2-->>Broker--: <font color=purple>FilesExported {correlationId:7}
+Broker-->>R: <font color=purple>FilesExported {correlationId:7}
 
 'last
 hnote over R,W #orange: Started by a message ⇒ no one waits on a socket: park the state (encrypted) in the DB,\nresume on whichever instance gets the reply with the same correlation ID

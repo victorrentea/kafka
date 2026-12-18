@@ -8,17 +8,17 @@ participant "Worker\nSystem" as W
 
 Client->A1++: request
 A1->A1: var correlationId = 42\nstays on the thread
-A1->Broker: <font color=blue>Request {correlationId:42}
+A1-->>Broker: <font color=blue>Request {correlationId:42}
 hnote over A1: the thread waits
 
-Broker->W++: <font color=blue>Request {correlationId:42}
+Broker-->>W++: <font color=blue>Request {correlationId:42}
 hnote over W: ⏱️ minutes
-W->Broker--: <font color=green>Reply {correlationId:42}
+W-->>Broker--: <font color=green>Reply {correlationId:42}
 
 hnote over Broker: each instance subscribes with its own\nconsumer group (app-<uuid>) ⇒ all get a copy
-Broker->A2++: <font color=green>Reply {correlationId:42}
+Broker-->>A2++: <font color=green>Reply {correlationId:42}
 '&
-Broker->A1++ #lightgreen: <font color=green>Reply {correlationId:42}
+Broker-->>A1++ #lightgreen: <font color=green>Reply {correlationId:42}
 hnote over A2: 42 not mine ⇒ ignore
 deactivate A2
 A1->A1: 42 is mine ⇒ wake up the waiting thread
