@@ -19,7 +19,9 @@ end
 Q->DLQ: <font color=red>move M1: delivery attempts exhausted
 hnote over DLQ #pink: 🔔 alert a human: inspect, fix,\nthen re-drive M1 to billing (console / CLI)
 
-Q->C: M2\n<font color=red>❗ order lost
+Q->C++ #lightgreen: M2\n<font color=red>❗ order lost
+||10||
+deactivate C
 
 'last
 note across
