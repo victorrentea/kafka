@@ -1,33 +1,37 @@
 @startuml
-hide footbox
-skinparam sequenceMessageAlign direction
+skinparam sequenceMessageAlign right
 participant "Load\nBalancer" as LB
 participant "Producer\nInstance 1" as P1
 participant "Producer\nInstance 2" as P2
 participant API
-queue B
+queue Topic
 
-[-[#green]> LB: <font color=green>HTTP Request1\n<font color=green>ts: 07:00:00
+[-[#green]> LB: <font color=green>Request1\n<font color=green>ts: 07:00:00
 '&
 LB-[#green]>P1
 activate P1 #lightgreen
-P1-[#green]>API: <font color=green>call
+P1-[#green]>API: <font color=green>call (<font color=red>3 s</font>)
 activate API #lightgreen
-[-[#blue]> LB: <font color=blue>HTTP Request2\n<font color=blue>ts: 07:00:01
+
+[-[#blue]> LB: <font color=blue>Request2\n<font color=blue>ts: 07:00:01
 '&
 LB-[#blue]>P2
 activate P2 #lightblue
-P2-[#blue]>API: <font color=blue>call
+P2-[#blue]>API: <font color=blue>call (50 ms)
 activate API #lightblue
-hnote over API #lightblue: 1s
 P2<[#blue]--API
 deactivate API
-hnote over API #lightgreen: 3s
-P2-[#blue]>B: <font color=blue>Message2 (simId:7)
+
+P2-[#blue]>Topic: <font color=blue>M2 (simId:7)
 deactivate P2
+
 P1<[#green]--API
 deactivate API
-P1-[#green]>B: <font color=green>Message1 (simId:7)
+
+P1-[#green]>Topic: <font color=green>M1 (simId:7)
 deactivate P1
+
+'last
+hnote over Topic #pink: ❌ out of order
 @enduml
 ? receivedAt vs observedAt
