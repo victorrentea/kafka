@@ -6,6 +6,7 @@ participant "Our App\ninstance #2" as A2
 participant Broker
 participant "Worker\nSystem" as W
 
+activate Client
 Client->A1++: request
 A1->A1: var correlationId = 42\nstays on the thread
 A1-->>Broker: <font color=blue>Request {correlationId:42}
@@ -24,6 +25,7 @@ deactivate A2
 A1->A1: 42 is mine ⇒ wake up the waiting thread
 deactivate A1
 Client<--A1--: response
+deactivate Client
 
 'last
 hnote over Client,W #orange: Message Bridge: a synchronous caller in front, messaging behind. The reply must reach the very instance\nholding the open call: all instances get it, only the one that sent 42 answers. Too slow ⇒ timeout, kaboom.
