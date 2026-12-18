@@ -1,7 +1,7 @@
 @startuml
 title Atomic (SQL + Send)\nFix: CDC with Debezium/Kafka Connect
 hide footbox
-participant P
+participant Producer as P
 database SQL
 participant Debezium
 
