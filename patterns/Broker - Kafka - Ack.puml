@@ -56,25 +56,4 @@ Consumer->DB++ #lightgray: process(M9)
 deactivate DB
 hnote over Consumer: ⏱️ 5s, nothing else came
 Broker<-Consumer--: Ack M9 (5s passed)
-
-== Negative ack: the broker retries with delay, then dead letters (ActiveMQ Artemis) ==
-hnote over Broker: broker.xml <address-setting>:\nredelivery-delay = 5s\nmax-delivery-attempts = 3\ndead-letter-address = DLQ
-Broker->Consumer++: M10
-Consumer->DB++ #lightgray: process(M10)
-||5||
-deactivate DB
-hnote over DB #pink: ❌ fails (eg. DB down)
-Broker<-Consumer--: <font color=red>Nack M10</font> (exception ⇒ session rollback)
-hnote over Broker: ⏱️ waits 5s (redelivery-delay)
-Broker->Consumer++: M10 (2nd delivery)
-Consumer->DB++ #lightgray: process(M10)
-||5||
-deactivate DB
-hnote over DB #pink: ❌ fails again
-Broker<-Consumer--: <font color=red>Nack M10</font>
-hnote over Broker,Consumer: 3rd delivery fails too
-hnote over Broker: max-delivery-attempts reached
-create queue DLQ
-Broker->DLQ: M10 → dead letter queue
-hnote over Broker,Consumer: the broker moves it, the consumer never sees the DLQ\n⇒ the next messages flow on
 @enduml
