@@ -1,7 +1,7 @@
 @startuml
 skinparam sequenceMessageAlign direction
-participant "Queue\n<b>billing</b>" as Q
-participant "Billing\nconsumer" as C
+participant "billing\n«queue»" as Q
+participant "billing\n«consumer»" as C
 participant DLQ
 
 hnote over Q: M1, M2

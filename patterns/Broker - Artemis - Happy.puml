@@ -2,9 +2,9 @@
 skinparam sequenceMessageAlign direction
 participant Producer as P
 box "ActiveMQ Artemis broker" #F5F5F5
-participant "Address\n<b>orders</b>\n(multicast)" as A
-participant "Queue\n<b>billing</b>" as QB
-participant "Queue\n<b>shipping</b>" as QS
+participant "orders\n«multicast address»" as A
+participant "billing\n«queue»" as QB
+participant "shipping\n«queue»" as QS
 end box
 participant "Billing\ninstance 1" as B1
 participant "Billing\ninstance 2" as B2
