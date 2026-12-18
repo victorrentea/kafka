@@ -76,6 +76,8 @@
   #stage.done #finish { opacity: 1; visibility: visible; }
   #stage svg { user-select: text; cursor: default; display: block; }
   #stage svg { height: auto !important; max-width: 100%; filter: var(--svg-filter); background: var(--svg-bg) !important; }
+  .col:fullscreen { background: var(--bg); }   /* ⌘/Ctrl+Enter: title + diagram only */
+  .col:fullscreen footer { display: none; }
   footer { padding: 6px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
 </style>
 </head>
@@ -91,7 +93,7 @@
   <a id="nextDiagram" title="Next diagram">⟩</a>
 </header>
 <main id="stage"><div id="board"><div id="finish" title="The end">🏁</div></div><div id="msg">Loading…</div></main>
-<footer>click · wheel ↓ · → · space · page-down: next step &nbsp;|&nbsp; wheel ↑ · ← · page-up: back &nbsp;|&nbsp; R / Home: restart &nbsp;|&nbsp; End: show all</footer>
+<footer>click · wheel ↓ · → · space · page-down: next step &nbsp;|&nbsp; wheel ↑ · ← · page-up: back &nbsp;|&nbsp; R / Home: restart &nbsp;|&nbsp; End: show all &nbsp;|&nbsp; ⌘ Enter: full screen</footer>
 </div>
 <script src="diagrams.js"></script>
 <script>
@@ -589,6 +591,11 @@ $('stage').addEventListener('wheel', e => {
   wheelAt = now;
 }, { passive: false });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {   // full screen: just the title and the diagram
+    e.preventDefault();
+    document.fullscreenElement ? document.exitFullscreen() : document.querySelector('.col').requestFullscreen();
+    return;
+  }
   if (!diagram || !animating() || e.target.tagName === 'BUTTON' && e.key === 'Enter') return;
   if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); diagram.go(diagram.step + 1, true); }
   else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); diagram.go(diagram.step - 1, false); }
