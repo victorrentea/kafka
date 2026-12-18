@@ -13,6 +13,7 @@ Topic<-P1--: <font color=green>M1Raw
 Client->P2++ #lightblue: <font color=blue>Request2
 Topic<-P2--: <font color=blue>M2Raw
 hnote over Topic: send ASAP, as received:\nM1Raw, M2Raw
+hnote over Topic #orange: ⚠️ reduces the risk, doesn't eliminate it:\nP1 and P2 can still race in the short time\nbetween receiving the request and sending its raw message
 
 'later
 hnote over Processor: 1 thread
