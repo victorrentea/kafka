@@ -1,5 +1,7 @@
 @startuml
 hide footbox
+participant Client as A
+participant Server as B
 'skinparam monochrome reverse
 A->B++: POST /orders
 A++
