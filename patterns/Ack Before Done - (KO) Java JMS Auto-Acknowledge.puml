@@ -1,0 +1,26 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant "Broker\n«queue»" as Q
+participant "Listener Container\n(Spring JMS)" as C
+participant "@JmsListener\n(your code)" as H
+
+hnote over C: DefaultMessageListenerContainer, default settings:\nsessionAcknowledgeMode = AUTO_ACKNOWLEDGE, not transacted
+
+C->Q++: receive()
+Q-->C: M1
+C->Q: ACK M1 (AUTO_ACKNOWLEDGE: as receive() returns)
+Q->Q: delete(M1)
+Q--
+C->H++: onMessage(M1)
+hnote over H #pink: 💥 exception / crash
+H-->C--: exception
+hnote over Q, H #pink: ❌ M1 lost: not redelivered, not in the DLQ ⇒ only your logs know it existed
+
+'last
+hnote over Q, H #lightgreen
+✅ sessionTransacted = true ⇒ ack (commit) after onMessage returns; exception ⇒ rollback ⇒ redelivered
+• Spring Boot's auto-configured @JmsListener factory does this by default
+• but a hand-made new DefaultJmsListenerContainerFactory() is back to AUTO_ACKNOWLEDGE
+demo: artemis-jms-auto-ack › AutoAckLoss
+end note
+@enduml

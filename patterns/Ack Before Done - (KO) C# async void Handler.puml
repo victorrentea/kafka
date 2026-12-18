@@ -1,0 +1,37 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant "Broker\n«queue»" as Q
+participant "Listener Thread\n(NMS client)" as L
+participant "Handler\n(your code)" as H
+participant "Thread Pool" as P
+
+hnote over H: consumer.Listener += <b>async</b> msg => await ProcessAsync(msg);\n⇒ an <b>async void</b> method: the caller cannot await it
+
+Q->L: M1
+L->H++: OnMessage(M1)
+H->P++ #lightgreen: <font color=green>await ProcessAsync(M1)
+H-->L--: returns at the first await
+L->Q: ACK M1 (AutoAcknowledge: the callback returned)
+
+Q->L: M2
+L->H++: OnMessage(M2)
+H->P++ #lightblue: <font color=blue>await ProcessAsync(M2)
+H-->L--: returns at once
+L->Q: ACK M2
+
+Q->L: M3, M4 … M1000
+L->Q: ACK M3, M4 … M1000
+hnote over P #orange: 1000 messages in flight:\nacked, but not processed yet
+
+hnote over P #pink: 💥 crash / restart
+P--
+P--
+hnote over Q, P #pink: ❌ M1…M1000 lost: the broker deleted them, only the logs know they existed
+
+'last
+hnote over Q, P #lightgreen
+✅ make the handler finish its work before it returns:
+• a synchronous handler, or block on the work: ProcessAsync(msg).GetAwaiter().GetResult()
+• or ack by hand after the await: ClientAcknowledge + msg.Acknowledge() / a transacted session + Commit()
+end note
+@enduml
