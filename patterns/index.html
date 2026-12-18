@@ -50,6 +50,8 @@
         background: var(--nav-bg); padding: 10px 0; font-size: 13px; }
   nav .head { padding: 4px 14px 10px; font-weight: 600; font-size: 14px; position: sticky; top: -10px;
               background: var(--nav-bg); border-bottom: 1px solid var(--line); margin-top: -10px; padding-top: 14px; }
+  #search { display: block; width: 100%; margin-top: 8px; padding: 4px 8px; font: inherit; font-weight: normal; font-size: 13px;
+            border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
   nav .opts { display: flex; align-items: center; justify-content: space-between; margin-top: 8px;
               font-weight: normal; font-size: 13px; color: var(--nav-fg); }
   nav .opts label { cursor: pointer; display: flex; align-items: center; gap: 6px; }
@@ -59,6 +61,7 @@
   .ko { background: #f39c12; border-radius: .2em; padding: 0 .08em; }
   nav a:hover { background: var(--hover); }
   nav a { display: flex; align-items: center; gap: 8px; }
+  nav a[hidden] { display: none; }
   nav a .eye { margin-left: auto; cursor: pointer; opacity: 0; display: flex; transition: opacity .15s; }
   nav a .eye svg, #clearSeen svg { width: 18px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6;
                                    stroke-linecap: round; stroke-linejoin: round; }
@@ -96,6 +99,7 @@
 </head>
 <body>
 <nav id="nav"><div class="head">Messaging patterns
+  <input id="search" type="search" placeholder="Search all diagrams (typos ok)…" autocomplete="off">
   <div class="opts"><label>Solutions <input type="checkbox" id="solutions"></label><label>Animate <input type="checkbox" id="animate"></label><button id="clearSeen" title="Close all the eyes (forget which diagrams you looked at)"><svg viewBox="0 0 24 16"><path d="M2 8s4-6 10-6 10 6 10 6-4 6-10 6S2 8 2 8z"/><circle cx="12" cy="8" r="2.6"/></svg>clear</button><button id="theme"></button></div>
 </div></nav>
 <div class="col">
@@ -171,7 +175,37 @@ function buildNav() {
     nav.appendChild(a);
   }
   $('clearSeen').hidden = !seen.size;
+  applySearch();
 }
+
+// search: every word typed must match a word of the diagram (its name + its .puml text),
+// as a prefix or within a few typos (Levenshtein: 1 for 4-6 letters, 2 for longer words)
+const words = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[\p{L}\p{N}]+/gu) || [];
+const docWords = {};
+const wordsOf = name => docWords[name] ||= new Set(words(name + ' ' + (window.DIAGRAMS?.[name]?.puml || '').replace(/<[^>]*>/g, ' ')));
+function lev(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+const wordMatches = (q, w) => {
+  if (w.startsWith(q) || (q.length >= 3 && w.includes(q))) return true;
+  const k = q.length <= 3 ? 0 : q.length <= 6 ? 1 : 2;
+  return k > 0 && (lev(q, w) <= k || lev(q, w.slice(0, q.length)) <= k);
+};
+function applySearch() {
+  const qs = words($('search').value);
+  document.querySelectorAll('nav a').forEach(a => {
+    const ws = [...wordsOf(a.dataset.name)];
+    a.hidden = qs.length > 0 && !qs.every(q => ws.some(w => wordMatches(q, w)));
+  });
+}
+$('search').addEventListener('input', applySearch);
+$('search').addEventListener('keydown', e => { if (e.key === 'Escape') { $('search').value = ''; applySearch(); } });
 
 // eyes: mark the diagrams you already looked at (kept in localStorage); "clear" forgets them all.
 // A closed eye shows on hover; click it and it opens and stays open.
@@ -632,6 +666,7 @@ $('stage').addEventListener('wheel', e => {
   wheelAt = now;
 }, { passive: false });
 document.addEventListener('keydown', e => {
+  if (e.target.id === 'search') return;   // typing a search, not stepping
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && e.shiftKey) {   // present: full screen + animate from the start
     e.preventDefault();
     if (!document.fullscreenElement) document.querySelector('.col').requestFullscreen();
