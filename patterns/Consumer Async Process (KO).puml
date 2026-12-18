@@ -12,6 +12,19 @@ Broker->Consumer++: M2
 create Thread2
 Consumer->Thread2++: process(M2)
 Broker<-Consumer--:Ack M2
+hnote over Thread1 #pink: 💥 crash
+Thread1--
+hnote over Broker, Thread1 #pink: ❌ M1 is lost: it was acked before Thread1 finished
+Thread2--
+
+'last
+hnote over Broker, Thread2 #orange
+<b>Problems of acking before the work is done</b>
+❌ a crash after the ack ⇒ the message is lost
+🔀 messages wait in the pool's queue for a free thread ⇒ the processing order gets scrambled
+🌊 no back-pressure on the broker: it keeps pumping messages into the in-memory queue ⇒ OutOfMemoryError
+💀 when the app dies, every message waiting in that queue is lost too ⇒ which ones did I miss?
+end note
 box "Thread Pool"
 participant Thread1
 participant Thread2
