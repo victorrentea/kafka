@@ -8,33 +8,28 @@ participant "Broker\nor API" as B
 
 [-> Api: PUT /sim/7/active
 activate Api
-group#DarkOrange transaction
-Api->DB: UPDATE SIM SET active=true WHERE id=7
+'&
+Api->DB++ #DarkOrange: UPDATE SIM SET active=true WHERE id=7
 Api->DB: INSERT INTO OUTBOX (message:M1, status:PENDING, <back:yellow>ik:uuid()</back>)
-end
+deactivate DB
 deactivate Api
 hnote over DB: M1 PENDING
 
 == @Scheduled every 500 ms (🤔 adds latency) ==
 activate P1 #lightgreen
-hnote over P1 #DarkOrange: BEGIN TX
-P1->DB: <font color=green>SELECT * FROM OUTBOX\n<font color=green>WHERE status='PENDING'\n<font color=green>LIMIT 50\n<font color=green>FOR UPDATE\n<font color=green>SKIP LOCKED
+P1->DB++ #DarkOrange: <font color=green>SELECT * FROM OUTBOX\n<font color=green>WHERE status='PENDING'\n<font color=green>LIMIT 50\n<font color=green>FOR UPDATE\n<font color=green>SKIP LOCKED
 DB-->P1: <font color=green>M1 <&lock-locked>
 P2->DB: <font color=blue>SELECT … FOR UPDATE SKIP LOCKED
 DB-->P2: <font color=blue>nothing (M1 is locked)
 P1->DB: <font color=green>UPDATE SET status=RUNNING, running_since=now()
-'&
-hnote over P1 #DarkOrange: COMMIT <&lock-unlocked>
+deactivate DB
 '&
 hnote over DB: M1 RUNNING since 10:00
 
 alt send OK ✅
   P1->B: M1 + Idempotency-Key: <back:yellow>ik</back>
-  hnote over P1 #DarkOrange: BEGIN TX
-  '&
-  P1->DB: <font color=green>DELETE M1 FROM OUTBOX
-  '&
-  hnote over P1 #DarkOrange: COMMIT
+  P1->DB++ #DarkOrange: <font color=green>DELETE M1 FROM OUTBOX
+  deactivate DB
 else send fails: 💥 crash or ⏱️ timeout
   P1->x B: M1
   hnote over DB #pink: M1 stays RUNNING
@@ -42,7 +37,8 @@ end
 deactivate P1
 
 == Watchdog @Scheduled every 60 s: retry hung sends ==
-P2->DB: UPDATE OUTBOX\nSET status=PENDING\nWHERE status=RUNNING\nAND running_since < now()-5min\n<font color=gray>-- enough for the longest conceivable call (eg. 3 × timeout)
+P2->DB++ #DarkOrange: UPDATE OUTBOX\nSET status=PENDING\nWHERE status=RUNNING\nAND running_since < now()-5min\n<font color=gray>-- enough for the longest conceivable call (eg. 3 × timeout)
+deactivate DB
 hnote over DB: M1 PENDING
 note right of DB: ⇒ sent again at the next poll
 hnote over B #yellow: may get M1 twice ⇒ dedup by <back:yellow>ik</back>
