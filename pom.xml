@@ -22,6 +22,7 @@
         <module>debezium</module>
         <module>artemis-amqp-acks</module>
         <module>artemis-retry</module>
+        <module>artemis-message-groups</module>
     </modules>
 
     <properties>
