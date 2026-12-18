@@ -1,5 +1,4 @@
 @startuml
-title Request - Reply
 hide footbox
 ->A
 activate A
