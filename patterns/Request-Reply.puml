@@ -12,7 +12,7 @@ Broker-->>A1++: <font color=purple>ExportFiles {…}
 A1->DB: park the flow's data, <b>encrypted</b> 🔒\nunder correlationId 42
 A1-->>Broker: <font color=blue>ProcessFiles {correlationId:42}
 A1--
-hnote over A1: nobody is blocked waiting:\nthe flow is parked in the DB
+hnote over A1: the thread is released:\nthe flow is parked in the DB
 
 Broker-->>W++: <font color=blue>«request»\n<font color=blue>ProcessFiles {correlationId:42}
 hnote over W: ⏱️ ~1 hour
