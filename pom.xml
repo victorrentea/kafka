@@ -23,6 +23,7 @@
         <module>artemis-amqp-acks</module>
         <module>artemis-retry</module>
         <module>artemis-message-groups</module>
+        <module>artemis-jms-auto-ack</module>
     </modules>
 
     <properties>

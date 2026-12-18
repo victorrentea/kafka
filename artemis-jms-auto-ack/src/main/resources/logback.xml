@@ -1,0 +1,6 @@
+<configuration>
+    <appender name="OUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder><pattern>%msg%n</pattern></encoder>
+    </appender>
+    <root level="ERROR"><appender-ref ref="OUT"/></root>
+</configuration>
