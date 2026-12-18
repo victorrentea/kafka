@@ -23,7 +23,9 @@ DB-->P1: <font color=green>M1 <&lock-locked>
 P2->DB: <font color=blue>SELECT … FOR UPDATE SKIP LOCKED
 DB-->P2: <font color=blue>nothing (M1 is locked)
 P1->DB: <font color=green>UPDATE SET status=RUNNING, running_since=now()
+'&
 hnote over P1 #DarkOrange: COMMIT <&lock-unlocked>
+'&
 hnote over DB: M1 RUNNING since 10:00
 
 alt send OK ✅

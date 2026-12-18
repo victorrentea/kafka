@@ -10,7 +10,7 @@
   Animated PlantUML sequence diagrams, no build: this page lists the .puml files next to it (GitHub API),
   renders the chosen one to SVG on a public PlantUML server, then reveals it click by click.
   In a .puml: every arrow and every note/divider is one click, top to bottom; a comment line '& right
-  above an arrow shows it in the same click as the one before. With a 'later, 'last or 'N line in the file,
+  above an arrow or note shows it in the same click as the one before. With a 'later, 'last or 'N line in the file,
   blank lines split it into blocks, one click each: unmarked blocks first, then 'N blocks by N ('later = '2),
   then 'last ones; '0 blocks are shown from the start; blocks tagged with the same '@name share one click.
 -->
@@ -209,7 +209,7 @@ async function show(name) {
 }
 
 // ---- read the .puml: which source line goes in which click ----------------------------------
-// Default: every arrow, note, divider is one click, top to bottom ('& above an arrow: same click as the
+// Default: every arrow, note, divider is one click, top to bottom ('& above an arrow or note: same click as the
 // previous one). If the file has a 'later, 'last or 'N line (N = 1, 2, 3...), it is animated by blocks
 // instead: blank lines separate blocks, each block is one click. Pass 1 = unmarked blocks, then the 'N
 // blocks in order of N ('later = '2), 'last ones at the very end; within a pass, in file order.
@@ -223,7 +223,7 @@ function parseSource(puml) {
   const items = [];                              // non-arrow things PlantUML draws: {line, frame}
   const blockOf = new Array(lines.length).fill(-1);
   const blocks = [];                             // {pass}
-  const merge = new Set();                       // arrow lines right below a '& comment
+  const merge = new Set();                       // arrow/note lines right below a '& comment
   const loops = [], open = [];                   // loop frames: {start, end} source lines
   let block = null, inNote = false;
   lines.forEach((raw, i) => {
@@ -363,7 +363,7 @@ class Diagram {
       drawn.forEach((u, i) => {
         if (i < firstMsg) { this.initial.push(u); return; }   // state before the first arrow: shown from the start
         const prev = this.steps[this.steps.length - 1];
-        if (prev && (joinNext || (u.message && src.merge.has(u.line)))) prev.push(u);
+        if (prev && (joinNext || src.merge.has(u.line))) prev.push(u);
         else this.steps.push([u]);
         joinNext = !u.message && u.frame;   // a frame header shows with the arrow after it
       });
