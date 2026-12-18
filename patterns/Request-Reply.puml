@@ -1,14 +1,14 @@
 @startuml
 skinparam sequenceMessageAlign direction
-participant Broker
+database "Our DB" as DB
 box "App A consumer group" #F5F5F5
 participant "App A\ninstance #1" as A1
 participant "App A\ninstance #2" as A2
 end box
-database "Our DB" as DB
+participant Broker
 participant "Worker\nSystem" as W
 
-Broker-->>A1++: <font color=purple>ExportFiles {…}
+[-->>A1++: <font color=purple>ExportFiles {…}
 A1->DB: park the flow's data, <b>encrypted</b> 🔒\nunder correlationId 42
 A1-->>Broker: <font color=blue>ProcessFiles {correlationId:42}
 A1--
@@ -25,5 +25,5 @@ A2->A2: <b>decrypt</b> 🔓,\nresume the flow
 A2-->>Broker--: <font color=purple>FilesExported {…}
 
 'last
-hnote over Broker,W #orange: Started by a message ⇒ no one waits on a socket:\npark the state (encrypted) in the DB,\nresume on whichever instance gets the reply\nwith the same correlation ID
+hnote over DB,W #orange: Started by a message ⇒ no one waits on a socket:\npark the state (encrypted) in the DB,\nresume on whichever instance gets the reply\nwith the same correlation ID
 @enduml
