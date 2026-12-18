@@ -8,11 +8,12 @@ participant "App C" as C
 A-->>B++ #lightgreen: <font color=purple>«request» ExportFiles {correlationId:<back:yellow>7</back>}
 B->B: needs App C for part of the work\n⇒ <b>new</b> correlationId <back:lightblue>42</back>
 B->DB: store: incoming <back:yellow>7</back> (reply to A) ⇄ outgoing <back:lightblue>42</back>
-B-->>C: <font color=purple>«request» ProcessFiles {correlationId:<back:lightblue>42</back>}
+B-->>C++ #lightgray: <font color=purple>«request» ProcessFiles {correlationId:<back:lightblue>42</back>}
 deactivate B
 hnote over B: thread released, flow parked
 
 C-->>B++ #lightgreen: <font color=green>«reply» FilesProcessed {correlationId:<back:lightblue>42</back>}
+deactivate C
 B->DB: load by <back:lightblue>42</back> ⇒ reply to <back:yellow>7</back>
 B-->>A: <font color=green>«reply» FilesExported {correlationId:<back:yellow>7</back>}
 deactivate B
