@@ -4,7 +4,7 @@ participant "Queue\n<b>billing</b>" as Q
 participant "Billing\nconsumer" as C
 participant DLQ
 
-hnote over Q: M1, M2
+hnote over Q: M1
 Q->C++ #lightgreen: M1 (JMSXDeliveryCount=1)
 C->C: 💥 exception
 C->Q--: <font color=red>NACK: rollback the session / don't ack
@@ -18,10 +18,6 @@ end
 
 Q->DLQ: <font color=red>move M1: delivery attempts exhausted
 hnote over DLQ #pink: 🔔 alert a human: inspect, fix,\nthen re-drive M1 to billing (console / CLI)
-
-Q->C++ #lightgreen: M2
-C->Q--: ACK M2 ✅
-hnote over Q: M1 sits in the DLQ, M2 got processed ⇒ order lost\n(with a redelivery-delay, M2 even overtakes M1 while it waits)
 
 'last
 note across
