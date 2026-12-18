@@ -1,10 +1,9 @@
 @startuml
-title Atomic SQL + Produce
 hide footbox
 database SQL order 9
-queue B order 10
+queue "B\n(Artemis)" as B order 10
 
-group transaction
+group XA (JTA) transaction
     P->SQL: update(s)
     P->B: Send M
 end
