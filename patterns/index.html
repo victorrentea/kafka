@@ -93,7 +93,7 @@
   <a id="nextDiagram" title="Next diagram">⟩</a>
 </header>
 <main id="stage"><div id="board"><div id="finish" title="The end">🏁</div></div><div id="msg">Loading…</div></main>
-<footer>click · → · space · page-down · wheel ↓ (no scrollbar): next step &nbsp;|&nbsp; ← · backspace · page-up · wheel ↑: back &nbsp;|&nbsp; R / Home: restart &nbsp;|&nbsp; End: show all &nbsp;|&nbsp; ⌘ Enter: full screen</footer>
+<footer>click · → · space · page-down · wheel ↓ (no scrollbar): next step &nbsp;|&nbsp; ← · backspace · page-up · wheel ↑: back &nbsp;|&nbsp; R / Home: restart &nbsp;|&nbsp; End: show all &nbsp;|&nbsp; ⌘ Enter: full screen &nbsp;|&nbsp; ⌘ ⇧ Enter: full screen, animated from the start</footer>
 </div>
 <script src="diagrams.js"></script>
 <script>
@@ -593,6 +593,13 @@ $('stage').addEventListener('wheel', e => {
   wheelAt = now;
 }, { passive: false });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && e.shiftKey) {   // present: full screen + animate from the start
+    e.preventDefault();
+    if (!document.fullscreenElement) document.querySelector('.col').requestFullscreen();
+    if (!animating()) { $('animate').checked = true; localStorage.setItem('kafka-patterns.animate', '1'); }
+    diagram?.restart();
+    return;
+  }
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {   // full screen: just the title and the diagram
     e.preventDefault();
     document.fullscreenElement ? document.exitFullscreen() : document.querySelector('.col').requestFullscreen();
