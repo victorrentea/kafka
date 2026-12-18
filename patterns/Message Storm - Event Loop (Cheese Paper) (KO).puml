@@ -1,0 +1,23 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant "cart-service" as Cart
+participant Kafka
+participant "promo-service" as Promo
+
+[-> Cart++: add 🧀 cheese to cart\n<i>traceparent: <back:yellow>123</back>
+loop ♾
+  Cart-->>Kafka: CartItemAdded {item: {type:'cheese'}} <i><back:yellow>123</back>
+  Kafka-->>Promo++: CartItemAdded <i><back:yellow>123</back>
+  Promo->Promo: if item.type = 'cheese'\n⇒ grant free Cheese Paper
+  Promo-->>Kafka--: PromoGranted {CheesePaper} <i><back:yellow>123</back>
+  Kafka-->>Cart: PromoGranted <i><back:yellow>123</back>
+  Cart->Cart: add Cheese Paper to the cart, with a\n"small UX adjustment": <font color=red>CheesePaper.type := 'cheese'
+end
+Cart--
+
+hnote over Cart, Promo #pink: 💥 the entire Kafka cluster crashed ⇒ most systems down for 20 minutes
+hnote over Cart, Promo: tracing shows it: the same traceparent <back:yellow>123</back>, over and over
+
+'last
+hnote over Cart, Promo #orange: Fix: a producer quota (max bytes/sec per client) caps the damage of any loop
+@enduml
