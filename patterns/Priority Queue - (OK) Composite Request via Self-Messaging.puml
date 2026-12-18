@@ -1,0 +1,37 @@
+@startuml
+skinparam sequenceMessageAlign direction
+participant Client
+queue "Q\n(Artemis)\npriority queue" as Q
+participant "Downloader\n(N instances)" as D
+participant "Upstream Registry (USA)\n400 KB/s 🐢" as U
+
+hnote over Q #lightgray: pending:\nR1.file3 … R1.file100 <b>@1</b>
+D->U: GET R1.file2 <font color=gray>(in flight, 2 min)
+
+Client->Q: <font color=red>GenerateReport R2 <b>@9</b> (max)
+hnote over Client: R2's real priority is unknown\nuntil its manifest is read ⇒ go first
+
+U-->D: R1.file2
+D->Q: Ack R1.file2
+hnote over D: the file in flight is never interrupted
+
+Q->D: <font color=red>GenerateReport R2 @9
+hnote over Q: jumps ahead of 98 pending R1 files
+group JMS transacted session (atomic: no explosion lost, none doubled)
+  D->U: <font color=red>GET R2 manifest <font color=gray>(small)
+  U-->D: <font color=red>3 files, business priority HIGH
+  D->Q: <font color=red>Download R2.file1 <b>@8</b>
+  '&
+  D->Q: <font color=red>Download R2.file2 <b>@8</b>
+  '&
+  D->Q: <font color=red>Download R2.file3 <b>@8</b>
+  D->Q: Ack GenerateReport R2
+end
+hnote over Q #lightgray: pending:\n<font color=red>R2.file1..3 <b>@8</b>\nR1.file3 … R1.file100 @1
+
+Q->D: <font color=red>Download R2.file1 @8
+D->U: <font color=red>GET R2.file1
+note over D, U: … R2.file2, R2.file3 …\nthen R1.file3 resumes
+
+hnote over Q #yellow: one message per file:\n- a message never holds a consumer for 30 min (timeouts, redeploys)\n- a file of a hot report can overtake the queue\n- Σ consumers × instances = what 400 KB/s can bear
+@enduml
