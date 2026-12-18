@@ -18,9 +18,10 @@ W->Broker--: <font color=green>Reply {correlationId:42}
 hnote over Broker: each instance subscribes with its own\nconsumer group (app-<uuid>) ⇒ all get a copy
 Broker->A2: <font color=green>Reply {correlationId:42}
 '&
-Broker->A1: <font color=green>Reply {correlationId:42}
-hnote over A2: 42? not mine ⇒ ignore
-A1->A1: 42 is mine ⇒ wake up the waiting call
+Broker->A1++ #lightgreen: <font color=green>Reply {correlationId:42}
+hnote over A2: 42 not mine ⇒ ignore
+A1->A1: 42 is mine ⇒ wake up the waiting thread
+deactivate A1
 Client<--A1--: response
 
 'last
