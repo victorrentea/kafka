@@ -25,6 +25,6 @@ Producer->DB: SELECT customer by {customerUuid}
 Producer-->Consumer--: customer data
 
 'last
-hnote over Broker, Consumer #lightgreen: 💡 or: send the PII encrypted\nwith a key per person ⇒ Privacy - GDPR Key
+hnote over Broker, Consumer #lightgreen: 💡 or: send the PII encrypted\nwith a key per person ⇒ Privacy - GDPR Key diagram
 
 @enduml
