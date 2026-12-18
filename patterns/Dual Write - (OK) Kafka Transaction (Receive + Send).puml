@@ -51,15 +51,17 @@ TC->A: <font color=red>ABORT marker
 hnote over D: never sees A1, A2\n(read_uncommitted would!)
 
 'later
-hnote over IN,L: DefaultErrorHandler: seek back\nFixedBackOff(500ms, 1 retry)
+hnote over IN,L: DefaultAfterRollbackProcessor: seek back\nFixedBackOff(500ms, 1 retry)
 IN->L++: <font color=red>"fail-at-step-3" (retry)
 L->L: <font color=red>throw ❌
+L->TC: <font color=red>abortTransaction()
+L--
 
 'later
-hnote over L: retries exhausted ⇒ error handler\nlogs, "recovers", commits the offset…
-L->TC: <font color=red>commitTransaction()
-TC-->L--: <font color=red>UnexpectedRollbackException:\nrollback-only ⇒ ABORT, offset not committed
+hnote over L: retries exhausted ⇒ recoverer logs "Giving up"\nand commits the offset in a new tx (commitRecovered=true)
+L->OFF: <font color=green>sendOffsetsToTransaction + commitTransaction()
 
 'last
-hnote over IN,D #orange: ♾️ "fail-at-step-3" is redelivered forever: giving up never sticks, the tx is aborted every time
+hnote over IN,D #lightgreen: ✅ "fail-at-step-3" is given up after 2 attempts, its A1, A2 never become visible
+hnote over IN,D #orange: ⚠️ with a CommonErrorHandler (eg. DefaultErrorHandler) instead, giving up commits inside the rollback-only tx\n⇒ UnexpectedRollbackException ⇒ "fail-at-step-3" is redelivered forever ♾️
 @enduml

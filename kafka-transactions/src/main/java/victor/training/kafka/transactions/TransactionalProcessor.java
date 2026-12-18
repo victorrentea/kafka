@@ -8,7 +8,7 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.kafka.listener.DefaultAfterRollbackProcessor;
 import org.springframework.kafka.transaction.KafkaTransactionManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,13 +43,15 @@ public class TransactionalProcessor {
     public ConcurrentKafkaListenerContainerFactory<String, String>
     transactedKafkaListenerContainerFactory(
         ConsumerFactory<String, String> consumerFactory,
-        KafkaTransactionManager<Object, Object> kafkaTransactionManager) {
+        KafkaTransactionManager<Object, Object> kafkaTransactionManager,
+        KafkaTemplate<?, ?> kafkaTemplate) {
 
       var factory = new ConcurrentKafkaListenerContainerFactory<String, String>();
       factory.setConsumerFactory(consumerFactory);
-      DefaultErrorHandler errorHandler = new DefaultErrorHandler(new FixedBackOff(500L, 1));
-      // TODO consider: errorHandler#addNotRetryableExceptions
-      factory.setCommonErrorHandler(errorHandler);
+      // in a transactional container, failures go to the AfterRollbackProcessor (not to a CommonErrorHandler):
+      // retry once after 500ms, then give up and commit the offset (true) in a new tx ⇒ no infinite redelivery
+      factory.setAfterRollbackProcessor(new DefaultAfterRollbackProcessor<>(
+          (rec, ex) -> log.error("Giving up on {}", rec.value(), ex), new FixedBackOff(500L, 1), kafkaTemplate, true));
       factory.getContainerProperties().setKafkaAwareTransactionManager(kafkaTransactionManager);
       return factory;
     }
