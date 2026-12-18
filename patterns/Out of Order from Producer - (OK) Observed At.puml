@@ -6,10 +6,10 @@ participant "Producer\nInstance 2" as P2
 participant Clock
 participant Network
 participant Topic
-hnote over Clock: a) in-memory (local clock: ⚠️ skew between machines)\nb) Redis (TIME)\n<font color=green>c) stamped by the caller
+hnote over Clock: a) in-memory (local clock: ⚠️ skew between machines)\nb) Redis (TIME)\n<font color=DarkOrange>c) stamped by the caller
 [-[#green]> LB: <font color=green>Request1
 '&
-LB-[#green]>P1: <font color=green>c) at:10:00
+LB-[#green]>P1: <font color=DarkOrange>c) at:10:00
 activate P1 #lightgreen
 P1->Clock: now() - ASAP
 P1<--Clock: 10:00
@@ -17,7 +17,7 @@ P1-[#green]>Network: call (200ms)
 activate Network #lightgreen
 [-[#blue]> LB: <font color=blue>Request2
 '&
-LB-[#blue]>P2: <font color=green>c) at:10:01
+LB-[#blue]>P2: <font color=DarkOrange>c) at:10:01
 activate P2 #lightblue
 P2->Clock: now() - ASAP
 P2<--Clock: 10:01
