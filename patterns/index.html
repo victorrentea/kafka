@@ -82,6 +82,7 @@
   header a { color: var(--link); text-decoration: none; }
   header a.off { visibility: hidden; }
   #theme { background: none; border: 0; font-size: 17px; cursor: pointer; padding: 0 2px; }
+  #download { font-size: 13px; white-space: nowrap; }
   #counter { font-variant-numeric: tabular-nums; color: var(--muted); }
   #stage { flex: 1; overflow: auto; display: flex; flex-direction: column;
            align-items: center; padding: 16px; cursor: pointer; }
@@ -107,6 +108,7 @@
 <header>
   <a id="prevDiagram" title="Previous diagram">⟨</a>
   <span class="title" id="title"></span>
+  <a id="download" title="Download this diagram's PlantUML source">⬇ .puml</a>
   <span id="counter"></span>
   <a id="nextDiagram" title="Next diagram">⟩</a>
 </header>
@@ -241,6 +243,14 @@ function markCurrent() {   // highlight in the sidebar + prev/next among the lis
   }
 }
 
+// the ⬇ .puml link hands over the exact source on screen (a Blob: works offline and as file:// too)
+function setDownload(name, puml) {
+  const a = $('download');
+  if (a.href.startsWith('blob:')) URL.revokeObjectURL(a.href);
+  a.href = URL.createObjectURL(new Blob([puml], { type: 'text/plain' }));
+  a.download = name.slice(name.lastIndexOf('/') + 1) + '.puml';
+}
+
 async function show(name) {
   current = name;
   localStorage.setItem('kafka-patterns.lastDiagram', name);
@@ -272,6 +282,7 @@ async function show(name) {
     fixEmojis($('stage').querySelector('svg'));
     $('stage').querySelectorAll('svg text[filter]').forEach(t => t.style.setProperty('--hl', t.getAttribute('filter')));
     diagram = new Diagram($('stage').querySelector('svg'), puml);
+    setDownload(name, puml);
     const pos = JSON.parse(sessionStorage.getItem('kafka-patterns.pos') || 'null');   // a refresh resumes at the same step
     const k = !animating() ? diagram.steps.length : pos?.name === name ? pos.step : 0;
     if (animating() && k <= diagram.minStep && diagram.minStep) diagram.go(1, true);   // the first step plays by itself
@@ -598,7 +609,7 @@ class Diagram {
     this.step = k;
     savePos();
     const n = this.steps.length, done = k === n;
-    $('counter').textContent = done ? `🏁 Step ${k} / ${n}` : `Step ${k} / ${n}`;
+    $('counter').textContent = `Step ${k} / ${n}`;
     $('stage').classList.remove('done');
     setTimeout(() => {
       if (play !== this.playId || !done) return;
