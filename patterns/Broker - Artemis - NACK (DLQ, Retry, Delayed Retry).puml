@@ -36,8 +36,10 @@ C->Q--: accept ✅
 
 'last
 note across
-AMQP 1.0 outcomes, demo in <b>artemis-retry</b> (AmqpRetry.java, runs on an in-memory broker):
-<i>reject</i> = poison, never retry · <i>modified(deliveryFailed)</i> = I failed, retry (counts towards max-delivery-attempts)
-the delay is a broker-side address setting (redelivery-delay, optional multiplier), not chosen per message by the consumer
+<b>AMQP 1.0 outcomes</b> - demo: <b>artemis-retry</b> / AmqpRetry.java (in-memory broker)
+• <i>reject</i> = poison, never retry
+• <i>modified(deliveryFailed)</i> = I failed, retry (counts towards max-delivery-attempts)
+• the delay is a broker-side address setting (redelivery-delay, optional multiplier),
+  not chosen per message by the consumer
 end note
 @enduml
