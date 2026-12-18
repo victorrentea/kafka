@@ -41,7 +41,7 @@ else send fails: 💥 crash or ⏱️ timeout
 end
 deactivate P1
 
-== @Scheduled every 60 s: watchdog ==
+== Watchdog @Scheduled every 60 s: retry hung sends ==
 P2->DB: UPDATE OUTBOX\nSET status=PENDING\nWHERE status=RUNNING\nAND running_since < now()-5min\n<font color=gray>-- enough for the longest conceivable call (eg. 3 × timeout)
 hnote over DB: M1 PENDING
 note right of DB: ⇒ sent again at the next poll
