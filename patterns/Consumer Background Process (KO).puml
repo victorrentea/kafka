@@ -1,7 +1,7 @@
 @startuml
 hide footbox
 participant Broker
-participant Consumer
+participant "Consumer Thread" as Consumer
 
 Broker->Consumer++: M1
 Consumer->Thread1++: process(M1)
