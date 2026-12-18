@@ -3,7 +3,7 @@ hide footbox
 participant "Load\nBalancer" as LB
 participant "Producer\nThread 1" as P1
 participant "Producer\nThread 2" as P2
-hnote over Counter: a) in-memory\nb) remote DB
+hnote over Counter: a) in-memory\nb) remote DB\nc) stamped by the single\nload balancer / gateway
 [-> LB: Request1
 '&
 LB->P1
