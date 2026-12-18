@@ -4,14 +4,18 @@ participant "cart-service" as Cart
 participant Kafka
 participant "promo-service" as Promo
 
-[-> Cart++: add 🧀 cheese to cart\n<i>traceparent: <back:yellow>123</back>
+[-> Cart++: add 🧀 mozzarella to cart\n<i>traceparent: <back:yellow>123</back>
+Cart-->>Kafka: CartItemAdded <i><back:yellow>123</back></i>\n{item: {name:'mozzarella', type:'cheese'}}
+Kafka-->>Promo++: CartItemAdded <i><back:yellow>123</back>
+Promo->Promo: type = 'cheese'\n⇒ grant a free Cheese Paper
+Promo-->>Kafka--: PromoGranted <i><back:yellow>123</back></i>\n{CheesePaper}
+Kafka-->>Cart: PromoGranted <i><back:yellow>123</back>
+Cart->Cart: add Cheese Paper to the cart, with a\n"small UX adjustment": <font color=red>type := 'cheese'
 loop ♾
-  Cart-->>Kafka: CartItemAdded <i><back:yellow>123</back></i>\n{item: {type:'cheese'}}
-  Kafka-->>Promo++: CartItemAdded <i><back:yellow>123</back>
-  Promo->Promo: if item.type = 'cheese'\n⇒ grant free Cheese Paper
-  Promo-->>Kafka--: PromoGranted <i><back:yellow>123</back></i>\n{CheesePaper}
+  Cart-->>Kafka: CartItemAdded <i><back:yellow>123</back></i>\n{item: {name:'Cheese Paper', type:<font color=red>'cheese'</font>}}
+  Kafka-->>Promo: CartItemAdded <i><back:yellow>123</back>
+  Promo-->>Kafka: PromoGranted <i><back:yellow>123</back></i> {CheesePaper}
   Kafka-->>Cart: PromoGranted <i><back:yellow>123</back>
-  Cart->Cart: add Cheese Paper to the cart, with a\n"small UX adjustment": <font color=red>CheesePaper.type := 'cheese'
 end
 Cart--
 
