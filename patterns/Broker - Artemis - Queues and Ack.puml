@@ -15,7 +15,6 @@ A-->P--: ✅ persisted to the journal
 A->QB: copy of M1
 '&
 A->QS: copy of M1
-hnote over A, QS: multicast address ⇒ every queue bound to it gets a copy\n(≈ a Kafka topic with one consumer group per queue)
 
 QB->B1++ #lightgreen: <font color=green>M1
 hnote over B1, B2: competing consumers on one queue (anycast):\nonly one instance gets M1, the next message may go to the other
