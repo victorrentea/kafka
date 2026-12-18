@@ -41,6 +41,8 @@
           --finish: #4c9; --svg-filter: invert(1) hue-rotate(180deg); --svg-bg: #e6e6e6; color-scheme: dark; }
   /* emojis are re-drawn on top with the same filter, so in dark mode they come out un-inverted */
   :root[data-theme=dark] .emoji-fix { filter: invert(1) hue-rotate(180deg); }
+  /* <back:yellow> highlights (an SVG flood filter on the text) too: flood, then invert, so they stay yellow in dark mode */
+  :root[data-theme=dark] #stage svg text[filter] { filter: var(--hl) invert(1) hue-rotate(180deg); }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--fg);
          display: flex; height: 100vh; user-select: none; }
@@ -233,6 +235,7 @@ async function show(name) {
     $('msg').hidden = true;
     $('board').insertAdjacentHTML('afterbegin', svgText.replace(/^<\?xml[^>]*>/, ''));
     fixEmojis($('stage').querySelector('svg'));
+    $('stage').querySelectorAll('svg text[filter]').forEach(t => t.style.setProperty('--hl', t.getAttribute('filter')));
     diagram = new Diagram($('stage').querySelector('svg'), puml);
     const pos = JSON.parse(sessionStorage.getItem('kafka-patterns.pos') || 'null');   // a refresh resumes at the same step
     const k = !animating() ? diagram.steps.length : pos?.name === name ? pos.step : 0;
