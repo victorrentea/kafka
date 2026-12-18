@@ -33,6 +33,7 @@ alt send OK ✅
   P1->B: M1 + Idempotency-Key: <back:yellow>ik</back>
   P1->DB++ #DarkOrange: <font color=green>DELETE M1 FROM OUTBOX
   deactivate DB
+  ||10||
 else send fails: 💥 crash or ⏱️ timeout
   P1->x B: M1
   hnote over DB #pink: M1 stays RUNNING
@@ -42,6 +43,7 @@ deactivate P1
 == Watchdog @Scheduled every 60 s: retry hung sends ==
 P2->DB++ #DarkOrange: UPDATE OUTBOX\nSET status=PENDING\nWHERE status=RUNNING\nAND running_since < now()-5min\n<font color=gray>-- enough for the longest conceivable call (eg. 3 × timeout)
 deactivate DB
+||10||
 hnote over DB: M1 PENDING
 note right of DB: ⇒ sent again at the next poll
 hnote over B #yellow: may get M1 twice ⇒ dedup by <back:yellow>ik</back>
