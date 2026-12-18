@@ -8,7 +8,7 @@ Broker->Consumer++: M1
 Consumer->DB: updates
 Broker<-Consumer--: Ack M1
 
-== Batch ack (AckMode.BATCH = Spring's default) ==
+== Batch ack (AckMode.BATCH = Spring's default), here max.poll.records=3 ==
 Consumer->Broker: poll()
 Broker-->Consumer++: [M2, M3, M4]
 Consumer->DB: process M2
