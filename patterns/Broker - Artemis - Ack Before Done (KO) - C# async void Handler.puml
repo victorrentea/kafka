@@ -5,22 +5,22 @@ participant "Listener Thread\n(NMS client)" as L
 participant "Handler\n(your code)" as H
 participant "Thread Pool" as P
 
-hnote over H: consumer.Listener += <b>async</b> msg => await ProcessAsync(msg);\n⇒ an <b>async void</b> method: the caller cannot await it
+hnote over H: consumer.Listener += <b>async</b> msg => {\n    msg.Acknowledge();\n    await ProcessAsync(msg);\n}\n⇒ an <b>async void</b> method: the caller cannot await it
 
 Q->L: M1
-L->Q: ACK M1 (AutoAcknowledge: before OnMessage is even called)
 L->H++: OnMessage(M1)
+H->Q: <b>M1.Acknowledge()</b>: first line of the handler
 H->P++ #lightgreen: <font color=green>await ProcessAsync(M1)
 H-->L--: returns at the first await
 
 Q->L: M2
-L->Q: ACK M2
 L->H++: OnMessage(M2)
+H->Q: M2.Acknowledge()
 H->P++ #lightblue: <font color=blue>await ProcessAsync(M2)
 H-->L--: returns at once
 
 Q->L: M3, M4 … M1000
-L->Q: ACK M3, M4 … M1000
+H->Q: Acknowledge() M3, M4 … M1000
 hnote over P #orange: 1000 messages in flight:\nacked, but not processed yet
 
 hnote over P #pink: 💥 crash / restart
@@ -30,8 +30,8 @@ hnote over Q, P #pink: ❌ M1…M1000 lost: the broker deleted them, only the lo
 
 'last
 hnote over Q, P #lightgreen
-✅ make the handler finish its work before it returns:
-• a synchronous handler, or block on the work: ProcessAsync(msg).GetAwaiter().GetResult()
-• or ack by hand after the await: ClientAcknowledge + msg.Acknowledge() / a transacted session + Commit()
+✅ acknowledge only after the work is done: await ProcessAsync(msg); msg.Acknowledge();
+✅ and limit the messages in flight: finish the work before returning from the handler
+     (synchronous handler, or ProcessAsync(msg).GetAwaiter().GetResult())
 end note
 @enduml
